@@ -1,4 +1,4 @@
-# Application — PayPal Partner Program (Commerce Platform)
+# Application - PayPal Partner Program (Commerce Platform)
 
 > Use this dossier for: (1) the PayPal partner contact form, (2) the cover
 > email, (3) the call with the partnerships team.
@@ -28,7 +28,7 @@
 Beassisted is a **web & e-commerce agency** that builds and operates **online
 stores for its clients**. As part of that service, Beassisted provides its own
 **in-house payment solution** to those merchants, so they can accept **PayPal
-and credit/debit cards** with zero technical setup — a one-click connection.
+and credit/debit cards** with zero technical setup - a one-click connection.
 
 Beassisted also develops **payment modules for all major CMS platforms**
 (PrestaShop, WooCommerce, and others), so the same solution can be offered to a
@@ -54,7 +54,7 @@ Buyer (PayPal or card) → Beassisted backend → PayPal order
 ```
 
 **Key points for PayPal:**
-- **Multiparty model**: the merchant (seller) is *merchant of record* — it
+- **Multiparty model**: the merchant (seller) is *merchant of record* - it
   collects funds and invoices its customers; Beassisted takes a commission
   (`platform_fees`).
 - Buyers pay **by PayPal or credit/debit card** on the PayPal-hosted page
@@ -79,7 +79,7 @@ Buyer (PayPal or card) → Beassisted backend → PayPal order
 
 ## 5. PayPal product requested
 
-**PayPal Commerce Platform — "Platform / Partner" program (multiparty).**
+**PayPal Commerce Platform - "Platform / Partner" program (multiparty).**
 
 Technical capabilities already implemented:
 - **Seller onboarding**: partner sign-up link (`bizsignup/partner/entry`) +
@@ -113,7 +113,7 @@ Once the partner credentials are provided (`partner_id`, `client_id`,
 | Target number of merchants (12 months) | `[to be completed]` |
 | Estimated monthly transaction volume | `[to be completed] €` |
 | Average order value | `[to be completed] €` |
-| Merchant sectors | `[e.g. auto/moto spare parts — FullPowerExhaust]` |
+| Merchant sectors | `[e.g. auto/moto spare parts - FullPowerExhaust]` |
 
 ---
 
@@ -155,7 +155,7 @@ Expected process (per the official program page):
 ## 10. Cover email (ready-to-send template)
 
 ```
-Subject: PayPal Partner Program application — E-commerce payment platform (PrestaShop, WooCommerce)
+Subject: PayPal Partner Program application - E-commerce payment platform (PrestaShop, WooCommerce)
 
 Hello,
 
@@ -181,26 +181,26 @@ We remain available for a call at your convenience.
 
 Best regards,
 [First and last name]
-Beassisted — [title]
-[email] — [phone]
+Beassisted - [title]
+[email] - [phone]
 ```
 
 ---
 
 ## 11. Partner review Q&A (answers to PayPal's standard questions)
 
-**Q — Can you please provide a deeper background on your business model?**
+**Q - Can you please provide a deeper background on your business model?**
 
 Beassisted is a web & e-commerce agency that designs, builds and operates
 online stores for its merchant clients. As part of that service, Beassisted
-provides its own in-house payment solution — a CMS plugin (PrestaShop,
-WooCommerce, and others) connected to a hosted backend — so its merchants can
+provides its own in-house payment solution - a CMS plugin (PrestaShop,
+WooCommerce, and others) connected to a hosted backend - so its merchants can
 accept PayPal and credit/debit cards with a one-click connection and no
 technical setup. Beassisted's revenue comes from a commission (`platform_fees`)
 collected on each payment processed through the platform. Beassisted is a
 technology/payment facilitator, not the seller of the goods.
 
-**Q — How do payments flow through your platform?**
+**Q - How do payments flow through your platform?**
 
 1. The buyer selects payment at the merchant's checkout (PayPal or card).
 2. The merchant's CMS plugin calls Beassisted's backend API to create a PayPal
@@ -213,14 +213,14 @@ technology/payment facilitator, not the seller of the goods.
 5. PayPal sends `PAYMENT.CAPTURE.COMPLETED` to Beassisted's backend, which
    verifies the signature and notifies the merchant's store to confirm the order.
 
-**Q — Who is the Merchant of Record in the use-case of your platform?**
+**Q - Who is the Merchant of Record in the use-case of your platform?**
 
 The **merchant** (the store owner) is the Merchant of Record: it is the `payee`
 in every transaction, it invoices the end buyer, and it is the seller of the
 goods/services. Beassisted is not the seller; it only facilitates the payment
 and collects a commission.
 
-**Q — Have you done any testing through PayPal's sandbox / developer pages?**
+**Q - Have you done any testing through PayPal's sandbox / developer pages?**
 
 Not yet through PayPal's sandbox, because we do not yet have partner sandbox
 credentials. However, the integration has been **built and tested end-to-end
@@ -229,15 +229,15 @@ creation with `platform_fees`, capture, webhook signature verification, retries,
 idempotency). We are ready to complete real sandbox validation as soon as the
 partner credentials are provided.
 
-**Q — Will you accept a commission from your merchants through this integration?**
+**Q - Will you accept a commission from your merchants through this integration?**
 
 Yes. Beassisted collects a commission on each payment via PayPal's
 `platform_fees`, configured per platform (default 3%, percentage or fixed
 amount).
 
-**Q — Are you leveraging a 3rd-party (Dokan / WooCommerce Plugin) to host your platform?**
+**Q - Are you leveraging a 3rd-party (Dokan / WooCommerce Plugin) to host your platform?**
 
-No. The platform is entirely our own in-house development — a custom hosted
+No. The platform is entirely our own in-house development - a custom hosted
 backend API plus our own CMS modules. We do not use Dokan or any third-party
 marketplace plugin.
 
