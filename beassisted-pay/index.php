@@ -64,6 +64,39 @@ function storageWrite(string $storageDir, string $name, array $data): void
     );
 }
 
+/**
+ * Lit-modifie-écrit un stockage JSON de façon atomique (verrou exclusif) :
+ * évite les écritures perdues quand plusieurs requêtes s'exécutent en parallèle.
+ * Retourne le tableau résultant.
+ */
+function storageUpdate(string $storageDir, string $name, callable $fn): array
+{
+    $file = $storageDir . '/' . $name . '.json';
+    $fp = fopen($file, 'c+');
+    if ($fp === false) {
+        return $fn([]);
+    }
+
+    flock($fp, LOCK_EX);
+    $raw = (string) stream_get_contents($fp);
+    $data = json_decode($raw, true);
+    if (!is_array($data)) {
+        $data = [];
+    }
+    $data = $fn($data);
+    if (!is_array($data)) {
+        $data = [];
+    }
+    ftruncate($fp, 0);
+    rewind($fp);
+    fwrite($fp, json_encode($data, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES));
+    fflush($fp);
+    flock($fp, LOCK_UN);
+    fclose($fp);
+
+    return $data;
+}
+
 /** Appel HTTP à l'API Stripe (cURL). */
 function stripeApi(string $secretKey, string $method, string $path, array $params = []): array
 {
@@ -140,12 +173,14 @@ function isAdminAuthorized(array $config): bool
     return hash_equals($expected, bearerToken());
 }
 
-/** Crée ou met à jour une entrée du registre des paiements. */
+/** Crée ou met à jour une entrée du registre des paiements (atomique). */
 function paymentsUpsert(string $storageDir, string $sessionId, array $record): void
 {
-    $payments = storageRead($storageDir, 'payments');
-    $payments[$sessionId] = array_merge($payments[$sessionId] ?? [], $record);
-    storageWrite($storageDir, 'payments', $payments);
+    storageUpdate($storageDir, 'payments', function (array $payments) use ($sessionId, $record): array {
+        $payments[$sessionId] = array_merge($payments[$sessionId] ?? [], $record);
+
+        return $payments;
+    });
 }
 
 /** Calcule la commission de la plateforme en centimes. */
@@ -393,8 +428,13 @@ if ($method === 'POST' && $path === '/register-webhook') {
         jsonResponse(400, ['error' => 'webhook_url invalide']);
     }
 
-    $merchants[$merchantKey]['webhook_url'] = $webhookUrl;
-    storageWrite($storageDir, 'merchants', $merchants);
+    storageUpdate($storageDir, 'merchants', function (array $merchants) use ($merchantKey, $webhookUrl): array {
+        if (isset($merchants[$merchantKey])) {
+            $merchants[$merchantKey]['webhook_url'] = $webhookUrl;
+        }
+
+        return $merchants;
+    });
 
     jsonResponse(200, ['ok' => true]);
 }
@@ -454,7 +494,21 @@ if ($method === 'POST' && $path === '/webhook') {
             CURLOPT_TIMEOUT => 10,
         ]);
         curl_exec($ch);
+        $relayCode = (int) curl_getinfo($ch, CURLINFO_HTTP_CODE);
+        $relayErr = (string) curl_error($ch);
 
+        // Traçabilité du relais (visibilité dans /admin/payments)
+        paymentsUpsert($storageDir, $sessionId, [
+            'webhook_delivered' => $relayCode >= 200 && $relayCode < 300,
+            'webhook_http_code' => $relayCode,
+            'webhook_error' => $relayErr !== '' ? $relayErr : null,
+        ]);
+    } else {
+        // Marchand introuvable ou URL non déclarée : on trace quand même l'incident.
+        paymentsUpsert($storageDir, $sessionId, [
+            'webhook_delivered' => false,
+            'webhook_error' => 'Marchand inconnu ou webhook non enregistré',
+        ]);
     }
 
     jsonResponse(200, ['received' => true]);

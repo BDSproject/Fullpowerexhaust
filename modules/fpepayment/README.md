@@ -84,16 +84,18 @@ Stripe héberge le paiement → webhook → backend → notification signée →
 `session_id`, compte connecté, référence commande, montant, **commission
 prélevée** et statut (`pending`). Le webhook Stripe fait passer le statut à
 `paid` (`checkout.session.completed`) ou `failed` (`expired` /
-`async_payment_failed`). `/admin/payments` agrège le nombre de paiements et le
-**total des commissions** perçues par Beassisted.
+`async_payment_failed`). Chaque relais vers le module est tracé
+(`webhook_delivered`, code HTTP, erreur éventuelle). `/admin/payments` agrège
+le nombre de paiements et le **total des commissions** perçues par Beassisted.
 
 ## Limites
 
 - Devise **EUR** uniquement.
 - Un seul article de ligne (le total TTC) sur la page Stripe.
 - Le backend stocke les marchands dans `data/merchants.json` et les paiements
-  dans `data/payments.json` (suffisant pour un démarrage ; passer à une vraie
-  base SQL avant la mise en production à grande échelle).
+  dans `data/payments.json` (écritures atomiques via verrou fichier — suffisant
+  pour un démarrage ; passer à une vraie base SQL avant la mise en production à
+  grande échelle).
 
 ## Note fiscale
 

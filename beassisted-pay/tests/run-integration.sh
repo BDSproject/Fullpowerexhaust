@@ -177,6 +177,7 @@ echo "═══ 6bis. Admin : registre marqué payé + commission ═══"
 P2=$(curl -s -H "Authorization: Bearer admin-test-token" "http://127.0.0.1:$BACKEND_PORT/admin/payments")
 check "registre : 1 paiement payé" "1" "$(echo "$P2" | php -r '$j=json_decode(file_get_contents("php://stdin"),true); echo $j["summary"]["paid_count"] ?? "";')"
 check "registre : commission totale = 300 centimes" "300" "$(echo "$P2" | php -r '$j=json_decode(file_get_contents("php://stdin"),true); echo $j["summary"]["total_fee_cents"] ?? "";')"
+check "registre : relais webhook livré (200)" "1" "$(echo "$P2" | php -r '$j=json_decode(file_get_contents("php://stdin"),true); $p=$j["payments"][0] ?? []; echo ($p["webhook_delivered"] ?? false) ? "1" : "0";')"
 
 echo ""
 echo "═══ 7. Health ═══"
