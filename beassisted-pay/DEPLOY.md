@@ -90,14 +90,14 @@ curl -s -H "Authorization: Bearer VOTRE_ADMIN_TOKEN" https://pay.beassistednow.c
 
 ## 6. Mettre à jour l'URL par défaut du module
 
-Dans `modules/fpepayment/fpepayment.php`, remplacez `DEFAULT_BACKEND_URL` par
+Dans `modules/fastcheckout/fastcheckout.php`, remplacez `DEFAULT_BACKEND_URL` par
 votre URL réelle si elle diffère du placeholder.
 
 ---
 
 ## 7. Connecter un marchand (test réel)
 
-1. Installer `modules/fpepayment/` chez le marchand.
+1. Installer `modules/fastcheckout/` chez le marchand.
 2. BO → **Paiement par carte ou PayPal** → boutons **« Se connecter à Stripe »**
    et **« Se connecter à PayPal »**.
 3. Après chaque connexion, vérifier dans `/admin/merchants` que le marchand

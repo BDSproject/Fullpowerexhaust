@@ -1,6 +1,6 @@
 <?php
 /**
- * FPE Paiement — contrôleur de validation
+ * fastCheckout — contrôleur de validation
  * ---------------------------------------------------------------------------
  * Étape « Passer la commande » :
  *   1. crée la commande PrestaShop en « attente de paiement » ;
@@ -12,7 +12,7 @@ if (!defined('_PS_VERSION_')) {
     exit;
 }
 
-class FpePaymentValidationModuleFrontController extends ModuleFrontController
+class FastCheckoutValidationModuleFrontController extends ModuleFrontController
 {
     public $ssl = true;
 
@@ -45,7 +45,7 @@ class FpePaymentValidationModuleFrontController extends ModuleFrontController
         }
 
         $total = (float) $cart->getOrderTotal();
-        $awaitingState = (int) Configuration::get('FPE_PAY_AWAITING_STATE', null, null, null, (int) Configuration::get('PS_OS_CHEQUE'));
+        $awaitingState = (int) Configuration::get('FASTCHECKOUT_AWAITING_STATE', null, null, null, (int) Configuration::get('PS_OS_CHEQUE'));
 
         // 1. Créer la commande « en attente de paiement »
         $this->module->validateOrder(

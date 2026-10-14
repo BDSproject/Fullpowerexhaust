@@ -1,6 +1,6 @@
 <?php
 /**
- * FPE Paiement (Stripe Connect + PayPal Commerce Platform) — module marchand distribué
+ * fastCheckout (Stripe Connect + PayPal Commerce Platform) — module marchand distribué
  * ---------------------------------------------------------------------------
  * Ce module est destiné à être installé chez des marchands. Il est volontairement
  * LÉGER et ne contient AUCUN identifiant de la plateforme :
@@ -20,14 +20,14 @@ if (!defined('_PS_VERSION_')) {
 
 use PrestaShop\PrestaShop\Core\Payment\PaymentOption;
 
-class FpePayment extends PaymentModule
+class FastCheckout extends PaymentModule
 {
     /** URL par défaut du backend Beassisted (remplaçable dans le BO). */
     const DEFAULT_BACKEND_URL = 'https://pay.beassistednow.com';
 
     public function __construct()
     {
-        $this->name = 'fpepayment';
+        $this->name = 'fastcheckout';
         $this->tab = 'payments_gateways';
         $this->version = '4.0.0';
         $this->author = 'Beassisted';
@@ -38,8 +38,8 @@ class FpePayment extends PaymentModule
 
         parent::__construct();
 
-        $this->displayName = 'Paiement par carte ou PayPal';
-        $this->description = 'CB (Stripe Connect) + PayPal, avec bascule automatique en cas de blocage d\'un processeur. Connexion en un clic, aucune clé à saisir.';
+        $this->displayName = 'fastCheckout';
+        $this->description = 'Module de paiement ultra-léger, sans friction pour vos clients. CB (Stripe) et PayPal en un clic, aucune configuration technique.';
         $this->ps_versions_compliancy = ['min' => '1.7.0.0', 'max' => '9.99.99'];
         $this->confirmUninstall = $this->l('Désinstaller le module de paiement ?');
     }
@@ -48,21 +48,21 @@ class FpePayment extends PaymentModule
     {
         return parent::install()
             && $this->registerHook('paymentOptions')
-            && Configuration::updateValue('FPE_PAY_BACKEND_URL', self::DEFAULT_BACKEND_URL)
-            && Configuration::updateValue('FPE_PAY_MERCHANT_KEY', '')
-            && Configuration::updateValue('FPE_PAY_STRIPE_ACCOUNT', '')
-            && Configuration::updateValue('FPE_PAY_PAYPAL_ACCOUNT', '')
-            && Configuration::updateValue('FPE_PAY_AWAITING_STATE', (int) Configuration::get('PS_OS_CHEQUE'));
+            && Configuration::updateValue('FASTCHECKOUT_BACKEND_URL', self::DEFAULT_BACKEND_URL)
+            && Configuration::updateValue('FASTCHECKOUT_MERCHANT_KEY', '')
+            && Configuration::updateValue('FASTCHECKOUT_STRIPE_ACCOUNT', '')
+            && Configuration::updateValue('FASTCHECKOUT_PAYPAL_ACCOUNT', '')
+            && Configuration::updateValue('FASTCHECKOUT_AWAITING_STATE', (int) Configuration::get('PS_OS_CHEQUE'));
     }
 
     public function uninstall()
     {
         return parent::uninstall()
-            && Configuration::deleteByName('FPE_PAY_BACKEND_URL')
-            && Configuration::deleteByName('FPE_PAY_MERCHANT_KEY')
-            && Configuration::deleteByName('FPE_PAY_STRIPE_ACCOUNT')
-            && Configuration::deleteByName('FPE_PAY_PAYPAL_ACCOUNT')
-            && Configuration::deleteByName('FPE_PAY_AWAITING_STATE');
+            && Configuration::deleteByName('FASTCHECKOUT_BACKEND_URL')
+            && Configuration::deleteByName('FASTCHECKOUT_MERCHANT_KEY')
+            && Configuration::deleteByName('FASTCHECKOUT_STRIPE_ACCOUNT')
+            && Configuration::deleteByName('FASTCHECKOUT_PAYPAL_ACCOUNT')
+            && Configuration::deleteByName('FASTCHECKOUT_AWAITING_STATE');
     }
 
     /* --------------------------------------------------------------------- */
@@ -110,43 +110,43 @@ class FpePayment extends PaymentModule
         $output = '';
 
         // Retour d'onboarding — Stripe
-        $key = (string) Tools::getValue('fpe_merchant_key', '');
-        $stripeAccount = (string) Tools::getValue('fpe_stripe_account', '');
+        $key = (string) Tools::getValue('fastcheckout_merchant_key', '');
+        $stripeAccount = (string) Tools::getValue('fastcheckout_stripe_account', '');
         if ($key !== '' && $stripeAccount !== '') {
-            Configuration::updateValue('FPE_PAY_MERCHANT_KEY', $key);
-            Configuration::updateValue('FPE_PAY_STRIPE_ACCOUNT', $stripeAccount);
+            Configuration::updateValue('FASTCHECKOUT_MERCHANT_KEY', $key);
+            Configuration::updateValue('FASTCHECKOUT_STRIPE_ACCOUNT', $stripeAccount);
             $this->registerWebhookAndStoreStatus();
             $output .= $this->displayConfirmation($this->l('Stripe connecté : ') . $stripeAccount);
         }
 
         // Retour d'onboarding — PayPal
-        $paypalAccount = (string) Tools::getValue('fpe_paypal_account', '');
+        $paypalAccount = (string) Tools::getValue('fastcheckout_paypal_account', '');
         if ($key !== '' && $paypalAccount !== '') {
-            Configuration::updateValue('FPE_PAY_MERCHANT_KEY', $key);
-            Configuration::updateValue('FPE_PAY_PAYPAL_ACCOUNT', $paypalAccount);
+            Configuration::updateValue('FASTCHECKOUT_MERCHANT_KEY', $key);
+            Configuration::updateValue('FASTCHECKOUT_PAYPAL_ACCOUNT', $paypalAccount);
             $this->registerWebhookAndStoreStatus();
             $output .= $this->displayConfirmation($this->l('PayPal connecté : ') . $paypalAccount);
         }
 
         // Échec / annulation d'un onboarding
-        $error = (string) Tools::getValue('fpe_error', '');
+        $error = (string) Tools::getValue('fastcheckout_error', '');
         if ($error !== '') {
             $output .= $this->displayError($this->l('Connexion non aboutie : ') . $error . ' — vous pouvez réessayer.');
         }
 
         if (Tools::isSubmit('submitFpeDisconnectStripe')) {
-            Configuration::updateValue('FPE_PAY_STRIPE_ACCOUNT', '');
+            Configuration::updateValue('FASTCHECKOUT_STRIPE_ACCOUNT', '');
             $output .= $this->displayConfirmation($this->l('Carte bancaire (Stripe) déconnectée.'));
         }
 
         if (Tools::isSubmit('submitFpeDisconnectPaypal')) {
-            Configuration::updateValue('FPE_PAY_PAYPAL_ACCOUNT', '');
+            Configuration::updateValue('FASTCHECKOUT_PAYPAL_ACCOUNT', '');
             $output .= $this->displayConfirmation($this->l('PayPal déconnecté.'));
         }
 
         if (Tools::isSubmit('submitFpeConfig')) {
-            Configuration::updateValue('FPE_PAY_BACKEND_URL', rtrim((string) Tools::getValue('FPE_PAY_BACKEND_URL'), '/'));
-            Configuration::updateValue('FPE_PAY_AWAITING_STATE', (int) Tools::getValue('FPE_PAY_AWAITING_STATE'));
+            Configuration::updateValue('FASTCHECKOUT_BACKEND_URL', rtrim((string) Tools::getValue('FASTCHECKOUT_BACKEND_URL'), '/'));
+            Configuration::updateValue('FASTCHECKOUT_AWAITING_STATE', (int) Tools::getValue('FASTCHECKOUT_AWAITING_STATE'));
             if ($this->getMerchantKey() !== '') {
                 $this->registerWebhookAndStoreStatus();
             }
@@ -169,7 +169,7 @@ class FpePayment extends PaymentModule
             : '';
 
         $this->context->smarty->assign([
-            'fpe' => [
+            'fastcheckout' => [
                 'backend_url' => $backendUrl,
                 'connected_stripe' => $this->isStripeConnected(),
                 'connected_paypal' => $this->isPayPalConnected(),
@@ -177,8 +177,8 @@ class FpePayment extends PaymentModule
                 'paypal_account' => $this->getPayPalAccountId(),
                 'connect_stripe_url' => $connectStripeUrl,
                 'connect_paypal_url' => $connectPayPalUrl,
-                'webhook_ok' => Configuration::get('FPE_PAY_WEBHOOK_OK') === '1',
-                'awaiting_state' => (int) Configuration::get('FPE_PAY_AWAITING_STATE'),
+                'webhook_ok' => Configuration::get('FASTCHECKOUT_WEBHOOK_OK') === '1',
+                'awaiting_state' => (int) Configuration::get('FASTCHECKOUT_AWAITING_STATE'),
                 'order_states' => OrderState::getOrderStates((int) $this->context->language->id),
             ],
         ]);
@@ -191,24 +191,24 @@ class FpePayment extends PaymentModule
     /* --------------------------------------------------------------------- */
     public function getBackendUrl(): string
     {
-        $url = (string) Configuration::get('FPE_PAY_BACKEND_URL');
+        $url = (string) Configuration::get('FASTCHECKOUT_BACKEND_URL');
 
         return $url !== '' ? $url : self::DEFAULT_BACKEND_URL;
     }
 
     public function getMerchantKey(): string
     {
-        return (string) Configuration::get('FPE_PAY_MERCHANT_KEY');
+        return (string) Configuration::get('FASTCHECKOUT_MERCHANT_KEY');
     }
 
     public function getStripeAccountId(): string
     {
-        return (string) Configuration::get('FPE_PAY_STRIPE_ACCOUNT');
+        return (string) Configuration::get('FASTCHECKOUT_STRIPE_ACCOUNT');
     }
 
     public function getPayPalAccountId(): string
     {
-        return (string) Configuration::get('FPE_PAY_PAYPAL_ACCOUNT');
+        return (string) Configuration::get('FASTCHECKOUT_PAYPAL_ACCOUNT');
     }
 
     public function isStripeConnected(): bool
@@ -330,7 +330,7 @@ class FpePayment extends PaymentModule
     private function registerWebhookAndStoreStatus(): void
     {
         $ok = $this->registerWebhook();
-        Configuration::updateValue('FPE_PAY_WEBHOOK_OK', $ok ? '1' : '0');
+        Configuration::updateValue('FASTCHECKOUT_WEBHOOK_OK', $ok ? '1' : '0');
     }
 
     /**
@@ -358,7 +358,7 @@ class FpePayment extends PaymentModule
         }
 
         $webhookOk = !empty($status['webhook_url']);
-        Configuration::updateValue('FPE_PAY_WEBHOOK_OK', $webhookOk ? '1' : '0');
+        Configuration::updateValue('FASTCHECKOUT_WEBHOOK_OK', $webhookOk ? '1' : '0');
 
         $details = [];
         $details[] = $status['stripe_connected'] ? $this->l('carte bancaire (Stripe) : connectée') : $this->l('carte bancaire (Stripe) : non connectée');

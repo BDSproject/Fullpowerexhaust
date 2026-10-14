@@ -1,6 +1,6 @@
 <?php
 /**
- * FPE Paiement — retour du client depuis la page hébergée du processeur.
+ * fastCheckout — retour du client depuis la page hébergée du processeur.
  *   - Stripe : session_id={CHECKOUT_SESSION_ID} (remplacé par Stripe) ;
  *   - PayPal : ?token={order_id}&PayerID=… ;
  *   - annulation : renvoie vers le tunnel.
@@ -10,7 +10,7 @@ if (!defined('_PS_VERSION_')) {
     exit;
 }
 
-class FpePaymentPaymentReturnModuleFrontController extends ModuleFrontController
+class FastCheckoutPaymentReturnModuleFrontController extends ModuleFrontController
 {
     public $ssl = true;
 
@@ -18,8 +18,8 @@ class FpePaymentPaymentReturnModuleFrontController extends ModuleFrontController
     {
         $cancel = (bool) Tools::getValue('cancel', false);
         if ($cancel) {
-            $this->context->smarty->assign('fpe_canceled', true);
-            $this->setTemplate('module:fpepayment/views/templates/front/payment_return.tpl');
+            $this->context->smarty->assign('fastcheckout_canceled', true);
+            $this->setTemplate('module:fastcheckout/views/templates/front/payment_return.tpl');
 
             return;
         }
@@ -37,8 +37,8 @@ class FpePaymentPaymentReturnModuleFrontController extends ModuleFrontController
                 $this->redirectToConfirmation($reference);
             }
 
-            $this->context->smarty->assign(['fpe_paid' => false, 'fpe_pending' => true]);
-            $this->setTemplate('module:fpepayment/views/templates/front/payment_return.tpl');
+            $this->context->smarty->assign(['fastcheckout_paid' => false, 'fastcheckout_pending' => true]);
+            $this->setTemplate('module:fastcheckout/views/templates/front/payment_return.tpl');
 
             return;
         }
@@ -58,8 +58,8 @@ class FpePaymentPaymentReturnModuleFrontController extends ModuleFrontController
                 $this->redirectToConfirmation($reference);
             }
 
-            $this->context->smarty->assign(['fpe_paid' => false, 'fpe_pending' => true]);
-            $this->setTemplate('module:fpepayment/views/templates/front/payment_return.tpl');
+            $this->context->smarty->assign(['fastcheckout_paid' => false, 'fastcheckout_pending' => true]);
+            $this->setTemplate('module:fastcheckout/views/templates/front/payment_return.tpl');
 
             return;
         }
@@ -85,7 +85,7 @@ class FpePaymentPaymentReturnModuleFrontController extends ModuleFrontController
             );
         }
 
-        $this->context->smarty->assign(['fpe_paid' => false, 'fpe_pending' => true]);
-        $this->setTemplate('module:fpepayment/views/templates/front/payment_return.tpl');
+        $this->context->smarty->assign(['fastcheckout_paid' => false, 'fastcheckout_pending' => true]);
+        $this->setTemplate('module:fastcheckout/views/templates/front/payment_return.tpl');
     }
 }

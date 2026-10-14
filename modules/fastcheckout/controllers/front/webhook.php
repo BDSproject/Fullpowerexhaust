@@ -1,6 +1,6 @@
 <?php
 /**
- * FPE Paiement — webhook (notification du backend Beassisted)
+ * fastCheckout — webhook (notification du backend Beassisted)
  * ---------------------------------------------------------------------------
  * Le backend reçoit les événements PayPal (identifiants plateforme) et transmet
  * ici une notification signée avec la clé API du marchand. Ce contrôleur vérifie
@@ -11,7 +11,7 @@ if (!defined('_PS_VERSION_')) {
     exit;
 }
 
-class FpePaymentWebhookModuleFrontController extends ModuleFrontController
+class FastCheckoutWebhookModuleFrontController extends ModuleFrontController
 {
     public $ssl = true;
 

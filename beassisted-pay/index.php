@@ -47,7 +47,7 @@ if (!is_file($configFile)) {
     exit;
 }
 $config = require $configFile;
-$GLOBALS['fpe_config'] = $config;
+$GLOBALS['fastcheckout_config'] = $config;
 $storageDir = rtrim((string) $config['storage_dir'], '/');
 if (!is_dir($storageDir)) {
     @mkdir($storageDir, 0755, true);
@@ -551,7 +551,7 @@ if ($method === 'GET' && $path === '/onboarding/stripe/callback') {
     if ($error !== '') {
         $message = $errorDesc !== '' ? $errorDesc : $error;
         if ($returnUrl !== '') {
-            header('Location: ' . appendQuery($returnUrl, ['fpe_error' => $message]));
+            header('Location: ' . appendQuery($returnUrl, ['fastcheckout_error' => $message]));
             exit;
         }
         jsonResponse(400, ['error' => $message]);
@@ -600,8 +600,8 @@ if ($method === 'GET' && $path === '/onboarding/stripe/callback') {
     storageWrite($storageDir, 'merchants', $merchants);
 
     header('Location: ' . appendQuery($returnUrl, [
-        'fpe_merchant_key' => $merchantKey,
-        'fpe_stripe_account' => $stripeAccountId,
+        'fastcheckout_merchant_key' => $merchantKey,
+        'fastcheckout_stripe_account' => $stripeAccountId,
     ]));
     exit;
 }
@@ -655,7 +655,7 @@ if ($method === 'GET' && $path === '/onboarding/paypal/callback') {
     $permissionsGranted = (string) ($_GET['permissionsGranted'] ?? '') === 'true';
     if ($returnUrl !== '' && !$permissionsGranted) {
         $message = (string) ($_GET['returnMessage'] ?? 'Onboarding PayPal annulé');
-        header('Location: ' . appendQuery($returnUrl, ['fpe_error' => $message]));
+        header('Location: ' . appendQuery($returnUrl, ['fastcheckout_error' => $message]));
         exit;
     }
     if ($returnUrl === '' || $sellerNonce === '') {
@@ -695,8 +695,8 @@ if ($method === 'GET' && $path === '/onboarding/paypal/callback') {
     storageWrite($storageDir, 'merchants', $merchants);
 
     header('Location: ' . appendQuery($returnUrl, [
-        'fpe_merchant_key' => $merchantKey,
-        'fpe_paypal_account' => $merchantId,
+        'fastcheckout_merchant_key' => $merchantKey,
+        'fastcheckout_paypal_account' => $merchantId,
     ]));
     exit;
 }

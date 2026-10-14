@@ -90,25 +90,25 @@ sleep 1
 
 echo ""
 echo "═══ 1. Onboarding Stripe ═══"
-LOC=$(curl -s -o /dev/null -w '%{redirect_url}' "http://127.0.0.1:$BACKEND_PORT/onboarding/stripe/start?return_url=https%3A%2F%2Fshop.test%2Fadmin%3Fconfigure%3Dfpepayment")
+LOC=$(curl -s -o /dev/null -w '%{redirect_url}' "http://127.0.0.1:$BACKEND_PORT/onboarding/stripe/start?return_url=https%3A%2F%2Fshop.test%2Fadmin%3Fconfigure%3Dfastcheckout")
 check "stripe start → OAuth" "1" "$(echo "$LOC" | grep -c 'oauth/authorize')"
 STATE=$(echo "$LOC" | sed -n 's/.*[?&]state=\([a-f0-9]*\).*/\1/p')
 LOC2=$(curl -s -o /dev/null -w '%{redirect_url}' "http://127.0.0.1:$BACKEND_PORT/onboarding/stripe/callback?code=mockcode&state=$STATE")
-MK=$(echo "$LOC2" | sed -n 's/.*[?&]fpe_merchant_key=\([a-f0-9]*\).*/\1/p')
-SACCT=$(echo "$LOC2" | sed -n 's/.*[?&]fpe_stripe_account=\(acct_[a-z0-9_]*\).*/\1/p')
+MK=$(echo "$LOC2" | sed -n 's/.*[?&]fastcheckout_merchant_key=\([a-f0-9]*\).*/\1/p')
+SACCT=$(echo "$LOC2" | sed -n 's/.*[?&]fastcheckout_stripe_account=\(acct_[a-z0-9_]*\).*/\1/p')
 check "stripe callback → clé marchand" "1" "$( [ -n "$MK" ] && echo 1 || echo 0 )"
 check "stripe callback → acct" "acct_marchand_123" "$SACCT"
 
 echo ""
 echo "═══ 2. Onboarding PayPal (attaché au même marchand) ═══"
-LOC3=$(curl -s -o /dev/null -w '%{redirect_url}' "http://127.0.0.1:$BACKEND_PORT/onboarding/paypal/start?return_url=https%3A%2F%2Fshop.test%2Fadmin%3Fconfigure%3Dfpepayment&merchant_key=$MK")
+LOC3=$(curl -s -o /dev/null -w '%{redirect_url}' "http://127.0.0.1:$BACKEND_PORT/onboarding/paypal/start?return_url=https%3A%2F%2Fshop.test%2Fadmin%3Fconfigure%3Dfastcheckout&merchant_key=$MK")
 check "paypal start → bizsignup" "1" "$(echo "$LOC3" | grep -c 'bizsignup/partner/entry')"
 RTU=$(echo "$LOC3" | sed -n 's/.*[?&]returnToPartnerUrl=\([^&]*\).*/\1/p')
 DEC=$(php -r 'echo urldecode($argv[1]);' "$RTU")
 STATE3=$(echo "$DEC" | sed -n 's/.*[?&]state=\([a-f0-9]*\).*/\1/p')
 LOC4=$(curl -s -o /dev/null -w '%{redirect_url}' "http://127.0.0.1:$BACKEND_PORT/onboarding/paypal/callback?state=$STATE3&permissionsGranted=true")
-MK2=$(echo "$LOC4" | sed -n 's/.*[?&]fpe_merchant_key=\([a-f0-9]*\).*/\1/p')
-PACCT=$(echo "$LOC4" | sed -n 's/.*[?&]fpe_paypal_account=\([A-Za-z0-9]*\).*/\1/p')
+MK2=$(echo "$LOC4" | sed -n 's/.*[?&]fastcheckout_merchant_key=\([a-f0-9]*\).*/\1/p')
+PACCT=$(echo "$LOC4" | sed -n 's/.*[?&]fastcheckout_paypal_account=\([A-Za-z0-9]*\).*/\1/p')
 check "paypal callback → même clé marchand" "$MK" "$MK2"
 check "paypal callback → merchant_id" "MOCKMERCHANT123" "$PACCT"
 

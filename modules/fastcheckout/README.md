@@ -1,4 +1,4 @@
-# FPE Paiement (Stripe Connect + PayPal) — plateforme Beassisted
+# fastCheckout (Stripe Connect + PayPal) — plateforme Beassisted
 
 Module de paiement **distribué** pour PrestaShop, branché sur la plateforme
 **Beassisted**. Connexion en un clic, aucune clé à saisir, back-office minimal.
@@ -21,7 +21,7 @@ d'accepter les paiements.
 └───────────────────────────────────────────────────────────────────┘
         ▲  API (clé marchand)          │  onboarding Stripe + PayPal
         │                              ▼
-┌─ modules/fpepayment/ (chez chaque marchand) ──────────────────────┐
+┌─ modules/fastcheckout/ (chez chaque marchand) ──────────────────────┐
 │  deux boutons « Se connecter » (Stripe / PayPal), aucune clé      │
 └───────────────────────────────────────────────────────────────────┘
 ```
@@ -49,7 +49,7 @@ d'accepter les paiements.
 
 ## Installation côté marchand (très simple)
 
-1. Installer `modules/fpepayment/`.
+1. Installer `modules/fastcheckout/`.
 2. Cliquer **« Se connecter à Stripe »** et/ou **« Se connecter à PayPal »** →
    onboarding hébergé → retour automatique au BO. (Annulation → message clair.)
 3. C'est prêt : les options « Payer par carte bancaire » et « Payer par PayPal »
