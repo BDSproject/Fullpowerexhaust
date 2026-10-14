@@ -45,8 +45,9 @@ test quickly.
 
 **Q5. Will you accept a commission from your merchants through this integration?**
 
-Yes. We take a commission on every payment through platform_fees: a fixed
-0.30 EUR per transaction. It is set per platform.
+Yes. We take a commission on every payment through platform_fees: 0.5% plus a
+fixed 0.30 EUR per transaction, calculated on the tax-included order total.
+It is set per platform.
 
 **Q6. Are you leveraging a 3rd-party (Dokan / WooCommerce Plugin) to host your platform?**
 

@@ -59,7 +59,7 @@ cp config.example.php config.local.php
 - [ ] `backend_url` = URL publique réelle.
 - [ ] `admin_token` (générer : `php -r 'echo bin2hex(random_bytes(24));'`).
 - [ ] `webhook_max_attempts` = 5.
-- [ ] `commission_type` / `commission_value` (ex. `fixed` / `0.30` = 0,30 € fixe par transaction).
+- [ ] `commission_type` / `commission_value` / `commission_fixed_value` (ex. `percent_fixed` / `0.5` / `0.30` = 0,5 % + 0,30 € sur le TTC).
 
 ---
 
