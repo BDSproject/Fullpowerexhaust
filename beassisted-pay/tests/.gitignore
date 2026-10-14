@@ -1,5 +1,6 @@
 # Artifacts générés par le test d'intégration (ne pas committer)
-mock-capture.json
+mock-stripe-capture.json
+mock-paypal-capture.json
 module-webhook-received.json
 mock-key.pem
 mock-cert.pem

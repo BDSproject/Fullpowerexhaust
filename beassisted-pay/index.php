@@ -1,33 +1,38 @@
 <?php
 /**
- * Beassisted Pay — backend de la plateforme (PayPal Commerce Platform)
+ * Beassisted Pay — backend de la plateforme (Stripe Connect + PayPal Commerce Platform)
  * ---------------------------------------------------------------------------
  * API légère, sans framework, qui détient les identifiants de la PLATEFORME
- * Beassisted (partenaire PayPal) et prélève une commission sur chaque paiement.
+ * Beassisted et prélève une commission sur chaque paiement, quel que soit le
+ * processeur choisi.
  *
- * Modèle « multiparty » : le marchand (vendeur) est le bénéficiaire direct
- * (payee.merchant_id) et reçoit ses fonds sur son compte PayPal ; la plateforme
- * prélève sa commission via `platform_fees`. Le client peut payer par PayPal
- * ou par carte (CB) via la page hébergée PayPal.
+ * Redondance anti-blocage : les deux processeurs fonctionnent en parallèle.
+ *   - Stripe Connect   → CB (carte bancaire), commission via application_fee_amount,
+ *                        solde reversé au compte connecté du marchand.
+ *   - PayPal Commerce Platform → PayPal + CB, commission via platform_fees,
+ *                        fonds versés directement au compte PayPal du marchand.
+ * Si l'un des deux processeurs est indisponible ou déconnecté, l'autre continue.
  *
  * Endpoints :
- *   GET  /onboarding/start?return_url=…     → redirige vers l'onboarding PayPal
- *   GET  /onboarding/callback               → échange le sellerNonce → merchant_id
- *   POST /create-order                      → crée un ordre PayPal (commission +
- *                                              paiement direct au marchand)
- *   GET  /retrieve-order                    → statut d'un ordre (pour le module)
- *   POST /capture-order                     → capture un ordre approuvé
+ *   GET  /onboarding/stripe/start?return_url=…&merchant_key=…
+ *   GET  /onboarding/stripe/callback
+ *   GET  /onboarding/paypal/start?return_url=…&merchant_key=…
+ *   GET  /onboarding/paypal/callback
+ *   POST /create-payment                    → crée un paiement (provider=stripe|paypal)
+ *   GET  /retrieve-payment                  → statut d'un paiement
+ *   POST /capture-payment                   → capture un ordre PayPal approuvé
  *   POST /register-webhook                  → le module déclare son URL de notification
- *   POST /webhook                           → événements PayPal (confirmation)
- *   GET  /health                            → monitoring (marchands, paiements)
- *   GET  /admin/merchants                   → liste des marchands (auth plateforme)
- *   GET  /admin/payments                    → registre des paiements + commissions
+ *   POST /webhook/stripe                    → événements Stripe
+ *   POST /webhook/paypal                    → événements PayPal
+ *   GET  /health                            → monitoring
+ *   GET  /admin/merchants                   → liste des marchands (auth)
+ *   GET  /admin/payments                    → registre + commissions (auth)
  *   POST /admin/retry-webhooks              → relance les notifications non livrées
  *
  * Sécurité :
  *   - les identifiants de plateforme ne quittent jamais ce serveur ;
- *   - chaque marchand a une clé API dédiée (marchand) pour s'authentifier ;
- *   - le webhook PayPal est vérifié (signature PAYPAL-TRANSMISSION-* + certificat) ;
+ *   - chaque marchand a une clé API dédiée (merchant_key) ;
+ *   - les webhooks Stripe (HMAC) et PayPal (RSA + certificat) sont vérifiés ;
  *   - les endpoints /admin/* exigent un jeton Bearer (admin_token).
  */
 
@@ -42,7 +47,7 @@ if (!is_file($configFile)) {
     exit;
 }
 $config = require $configFile;
-$GLOBALS['fpe_config'] = $config;   // rendu accessible aux fonctions ci-dessous
+$GLOBALS['fpe_config'] = $config;
 $storageDir = rtrim((string) $config['storage_dir'], '/');
 if (!is_dir($storageDir)) {
     @mkdir($storageDir, 0755, true);
@@ -147,8 +152,47 @@ function commissionCents(array $config, float $amountEur): int
     return $fee;
 }
 
+// ── Client Stripe ───────────────────────────────────────────────────────────
+function stripeApi(array $config, string $method, string $path, array $params = []): array
+{
+    $base = rtrim((string) ($config['stripe_api_base'] ?? 'https://api.stripe.com'), '/');
+    $url = $base . '/v1' . $path;
+    $headers = [
+        'Authorization: Bearer ' . (string) $config['stripe_secret_key'],
+        'Content-Type: application/x-www-form-urlencoded',
+    ];
+
+    $ch = curl_init();
+    $opts = [
+        CURLOPT_URL => $url,
+        CURLOPT_RETURNTRANSFER => true,
+        CURLOPT_HTTPHEADER => $headers,
+        CURLOPT_TIMEOUT => 30,
+        CURLOPT_CONNECTTIMEOUT => 10,
+    ];
+    if ($method === 'POST') {
+        $opts[CURLOPT_POST] = true;
+        $opts[CURLOPT_POSTFIELDS] = http_build_query($params);
+    } elseif ($method === 'GET' && $params) {
+        $opts[CURLOPT_URL] = $url . '?' . http_build_query($params);
+    }
+    curl_setopt_array($ch, $opts);
+    $body = (string) curl_exec($ch);
+    $err = curl_error($ch);
+    $code = (int) curl_getinfo($ch, CURLINFO_HTTP_CODE);
+
+    $json = json_decode($body, true);
+    if ($err) {
+        return ['error' => $err];
+    }
+    if ($code >= 400 || !is_array($json)) {
+        return ['error' => $json['error']['message'] ?? ('HTTP ' . $code)];
+    }
+
+    return $json;
+}
+
 // ── Client PayPal ───────────────────────────────────────────────────────────
-/** Récupère un jeton d'accès de la plateforme (client credentials). */
 function paypalToken(array $config): string
 {
     static $cache = null;
@@ -183,7 +227,6 @@ function paypalToken(array $config): string
     return $cache;
 }
 
-/** Construit l'en-tête PayPal-Auth-Assertion (JWT alg=none) pour agir au nom du vendeur. */
 function paypalAuthAssertion(string $clientId, string $payerId): string
 {
     $b64 = fn (string $s): string => rtrim(strtr(base64_encode($s), '+/', '-_'), '=');
@@ -193,7 +236,6 @@ function paypalAuthAssertion(string $clientId, string $payerId): string
     return $header . '.' . $payload . '.';
 }
 
-/** Appel JSON à l'API PayPal (optionnellement au nom d'un vendeur). */
 function paypalApi(array $config, string $method, string $path, ?array $json = null, string $payerId = ''): array
 {
     $token = paypalToken($config);
@@ -237,34 +279,15 @@ function paypalApi(array $config, string $method, string $path, ?array $json = n
 }
 
 // ── Registre des paiements + relance ────────────────────────────────────────
-function paymentsUpsert(string $storageDir, string $sessionId, array $record): void
+function paymentsUpsert(string $storageDir, string $paymentId, array $record): void
 {
-    storageUpdate($storageDir, 'payments', function (array $payments) use ($sessionId, $record): array {
-        $payments[$sessionId] = array_merge($payments[$sessionId] ?? [], $record);
+    storageUpdate($storageDir, 'payments', function (array $payments) use ($paymentId, $record): array {
+        $payments[$paymentId] = array_merge($payments[$paymentId] ?? [], $record);
 
         return $payments;
     });
 }
 
-/**
- * Retrouve un paiement « en attente » déjà créé pour une même commande marchand
- * (idempotence : évite de créer deux ordres PayPal / deux débits pour la même
- * référence de commande).
- */
-function findPendingPaymentByOrderRef(string $storageDir, string $merchantId, string $orderRef): ?array
-{
-    foreach (storageRead($storageDir, 'payments') as $id => $p) {
-        if (($p['paypal_merchant_id'] ?? '') === $merchantId
-            && ($p['order_ref'] ?? '') === $orderRef
-            && ($p['status'] ?? '') === 'pending') {
-            return ['id' => $id, 'payment' => $p];
-        }
-    }
-
-    return null;
-}
-
-/** Relance une notification signée vers le module du marchand. */
 function relayNotification(array $merchant, array $notification, string $merchantKey): array
 {
     $body = json_encode($notification);
@@ -289,7 +312,43 @@ function relayNotification(array $merchant, array $notification, string $merchan
     ];
 }
 
-/** Réessaie les notifications « payé » non encore livrées au module. */
+/** Retrouve le marchand propriétaire d'un paiement à partir du registre. */
+function findMerchantForPayment(array $merchants, array $payment): ?array
+{
+    $provider = (string) ($payment['provider'] ?? '');
+    $account = (string) ($payment['account_ref'] ?? '');
+
+    foreach ($merchants as $k => $m) {
+        if ($provider === 'stripe' && ($m['stripe_account_id'] ?? '') === $account) {
+            return [$k, $m];
+        }
+        if ($provider === 'paypal' && ($m['paypal_merchant_id'] ?? '') === $account) {
+            return [$k, $m];
+        }
+    }
+
+    return null;
+}
+
+/**
+ * Idempotence : retrouve un paiement « en attente » déjà créé pour la même
+ * commande (même processeur + même compte + même référence), pour réutiliser
+ * l'ordre au lieu d'en créer un second (pas de double débit).
+ */
+function findPendingPaymentByRef(string $storageDir, string $provider, string $accountRef, string $orderRef): ?array
+{
+    foreach (storageRead($storageDir, 'payments') as $id => $p) {
+        if (($p['provider'] ?? '') === $provider
+            && ($p['account_ref'] ?? '') === $accountRef
+            && ($p['order_ref'] ?? '') === $orderRef
+            && ($p['status'] ?? '') === 'pending') {
+            return ['id' => $id, 'payment' => $p];
+        }
+    }
+
+    return null;
+}
+
 function retryPendingDeliveries(string $storageDir, array $config): int
 {
     $max = (int) ($config['webhook_max_attempts'] ?? 5);
@@ -297,7 +356,7 @@ function retryPendingDeliveries(string $storageDir, array $config): int
     $merchants = storageRead($storageDir, 'merchants');
     $retried = 0;
 
-    foreach ($payments as $orderId => $p) {
+    foreach ($payments as $paymentId => $p) {
         if (($p['status'] ?? '') !== 'paid') {
             continue;
         }
@@ -308,18 +367,17 @@ function retryPendingDeliveries(string $storageDir, array $config): int
             continue;
         }
 
-        $account = (string) ($p['paypal_merchant_id'] ?? '');
-        $merchantKey = null;
-        $merchant = null;
-        foreach ($merchants as $k => $m) {
-            if (($m['paypal_merchant_id'] ?? '') === $account) {
-                $merchantKey = $k;
-                $merchant = $m;
-                break;
-            }
+        $found = findMerchantForPayment($merchants, $p);
+        if ($found === null) {
+            paymentsUpsert($storageDir, $paymentId, [
+                'webhook_delivered' => false,
+                'webhook_error' => 'Marchand inconnu ou webhook non enregistré',
+            ]);
+            continue;
         }
-        if ($merchant === null || empty($merchant['webhook_url'])) {
-            paymentsUpsert($storageDir, $orderId, [
+        [$merchantKey, $merchant] = $found;
+        if (empty($merchant['webhook_url'])) {
+            paymentsUpsert($storageDir, $paymentId, [
                 'webhook_delivered' => false,
                 'webhook_error' => 'Marchand inconnu ou webhook non enregistré',
             ]);
@@ -327,12 +385,13 @@ function retryPendingDeliveries(string $storageDir, array $config): int
         }
 
         $result = relayNotification($merchant, [
-            'order_id' => $orderId,
+            'payment_id' => $paymentId,
+            'provider' => $p['provider'] ?? '',
             'client_reference_id' => $p['order_ref'] ?? '',
             'payment_status' => 'paid',
         ], $merchantKey);
 
-        paymentsUpsert($storageDir, $orderId, [
+        paymentsUpsert($storageDir, $paymentId, [
             'webhook_delivered' => $result['delivered'],
             'webhook_http_code' => $result['http_code'],
             'webhook_error' => $result['error'],
@@ -344,10 +403,22 @@ function retryPendingDeliveries(string $storageDir, array $config): int
     return $retried;
 }
 
-/** Vérifie la signature d'un webhook PayPal (transmission-sig + certificat). */
+// ── Vérification des webhooks ───────────────────────────────────────────────
+function verifyStripeWebhook(array $config, string $payload): bool
+{
+    $secret = (string) $config['stripe_webhook_secret'];
+    $sig = $_SERVER['HTTP_STRIPE_SIGNATURE'] ?? '';
+    if ($secret === '' || !preg_match('/t=(\d+),v1=([a-f0-9]+)/', $sig, $m)) {
+        return false;
+    }
+    $expected = hash_hmac('sha256', $m[1] . '.' . $payload, $secret);
+
+    return hash_equals($expected, $m[2]);
+}
+
 function verifyPaypalWebhook(array $config, string $payload): bool
 {
-    $webhookId = (string) ($config['webhook_id'] ?? '');
+    $webhookId = (string) ($config['paypal_webhook_id'] ?? '');
     if ($webhookId === '') {
         return false;
     }
@@ -379,6 +450,51 @@ function verifyPaypalWebhook(array $config, string $payload): bool
     return openssl_verify($message, $sig, $pubkey, OPENSSL_ALGO_SHA256) === 1;
 }
 
+/** Confirme un paiement + relance la notification signée au module. */
+function confirmPaymentAndRelay(string $storageDir, array $config, string $paymentId): void
+{
+    paymentsUpsert($storageDir, $paymentId, ['status' => 'paid', 'paid_at' => time()]);
+
+    $payments = storageRead($storageDir, 'payments');
+    $payment = $payments[$paymentId] ?? null;
+    if ($payment === null) {
+        return;
+    }
+
+    $merchants = storageRead($storageDir, 'merchants');
+    $found = findMerchantForPayment($merchants, $payment);
+    if ($found === null) {
+        paymentsUpsert($storageDir, $paymentId, [
+            'webhook_delivered' => false,
+            'webhook_error' => 'Marchand inconnu ou webhook non enregistré',
+        ]);
+
+        return;
+    }
+    [$merchantKey, $merchant] = $found;
+
+    if (!empty($merchant['webhook_url'])) {
+        $result = relayNotification($merchant, [
+            'payment_id' => $paymentId,
+            'provider' => $payment['provider'] ?? '',
+            'client_reference_id' => $payment['order_ref'] ?? '',
+            'payment_status' => 'paid',
+        ], $merchantKey);
+
+        paymentsUpsert($storageDir, $paymentId, [
+            'webhook_delivered' => $result['delivered'],
+            'webhook_http_code' => $result['http_code'],
+            'webhook_error' => $result['error'],
+            'webhook_attempts' => 1,
+        ]);
+    } else {
+        paymentsUpsert($storageDir, $paymentId, [
+            'webhook_delivered' => false,
+            'webhook_error' => 'Marchand inconnu ou webhook non enregistré',
+        ]);
+    }
+}
+
 // ── Routage ─────────────────────────────────────────────────────────────────
 $method = $_SERVER['REQUEST_METHOD'] ?? 'GET';
 $path = parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH) ?? '/';
@@ -389,9 +505,111 @@ if ($base !== '' && str_starts_with($path, $base)) {
 $path = '/' . trim($path, '/');
 
 /* ---------------------------------------------------------------------------
- * GET /onboarding/start?return_url=…
+ * Onboarding — Stripe
  * ------------------------------------------------------------------------- */
-if ($method === 'GET' && $path === '/onboarding/start') {
+if ($method === 'GET' && $path === '/onboarding/stripe/start') {
+    $returnUrl = (string) ($_GET['return_url'] ?? '');
+    if ($returnUrl === '' || !preg_match('#^https?://#', $returnUrl)) {
+        jsonResponse(400, ['error' => 'return_url invalide']);
+    }
+
+    $state = bin2hex(random_bytes(18));
+    $states = storageRead($storageDir, 'states');
+    $states['stripe:' . $state] = [
+        'return_url' => $returnUrl,
+        'merchant_key' => (string) ($_GET['merchant_key'] ?? ''),
+        'created_at' => time(),
+    ];
+    storageWrite($storageDir, 'states', $states);
+
+    $redirectUrl = $config['backend_url'] . '/onboarding/stripe/callback';
+    $oauthBase = rtrim((string) ($config['stripe_oauth_base'] ?? 'https://connect.stripe.com'), '/');
+    header('Location: ' . $oauthBase . '/oauth/authorize?' . http_build_query([
+        'response_type' => 'code',
+        'client_id' => $config['stripe_connect_client_id'],
+        'scope' => 'read_write',
+        'redirect_uri' => $redirectUrl,
+        'state' => $state,
+    ]));
+    exit;
+}
+
+if ($method === 'GET' && $path === '/onboarding/stripe/callback') {
+    $code = (string) ($_GET['code'] ?? '');
+    $error = (string) ($_GET['error'] ?? '');
+    $errorDesc = (string) ($_GET['error_description'] ?? '');
+    $state = (string) ($_GET['state'] ?? '');
+
+    $states = storageRead($storageDir, 'states');
+    $pending = $states['stripe:' . $state] ?? null;
+    unset($states['stripe:' . $state]);
+    storageWrite($storageDir, 'states', $states);
+
+    $returnUrl = is_array($pending) ? (string) ($pending['return_url'] ?? '') : '';
+    $existingKey = is_array($pending) ? (string) ($pending['merchant_key'] ?? '') : '';
+
+    if ($error !== '') {
+        $message = $errorDesc !== '' ? $errorDesc : $error;
+        if ($returnUrl !== '') {
+            header('Location: ' . appendQuery($returnUrl, ['fpe_error' => $message]));
+            exit;
+        }
+        jsonResponse(400, ['error' => $message]);
+    }
+    if ($returnUrl === '' || $code === '') {
+        jsonResponse(400, ['error' => 'État d\'onboarding inconnu ou code manquant.']);
+    }
+
+    $oauthBase = rtrim((string) ($config['stripe_oauth_base'] ?? 'https://connect.stripe.com'), '/');
+    $ch = curl_init($oauthBase . '/oauth/token');
+    curl_setopt_array($ch, [
+        CURLOPT_POST => true,
+        CURLOPT_POSTFIELDS => http_build_query([
+            'client_secret' => $config['stripe_secret_key'],
+            'code' => $code,
+            'grant_type' => 'authorization_code',
+        ]),
+        CURLOPT_RETURNTRANSFER => true,
+        CURLOPT_TIMEOUT => 30,
+    ]);
+    $oauthBody = (string) curl_exec($ch);
+    $res = json_decode($oauthBody, true) ?: [];
+
+    if (isset($res['error']) || empty($res['stripe_user_id'])) {
+        jsonResponse(502, ['error' => 'Échec de l\'échange du code : ' . ($res['error_description'] ?? $res['error'] ?? 'inconnu')]);
+    }
+    $stripeAccountId = (string) $res['stripe_user_id'];
+
+    $merchants = storageRead($storageDir, 'merchants');
+    $merchantKey = $existingKey !== '' && isset($merchants[$existingKey]) ? $existingKey : null;
+    if ($merchantKey === null) {
+        foreach ($merchants as $k => $m) {
+            if (($m['stripe_account_id'] ?? '') === $stripeAccountId) {
+                $merchantKey = $k;
+                break;
+            }
+        }
+    }
+    if ($merchantKey === null) {
+        $merchantKey = bin2hex(random_bytes(24));
+    }
+    $merchants[$merchantKey]['stripe_account_id'] = $stripeAccountId;
+    if (!isset($merchants[$merchantKey]['created_at'])) {
+        $merchants[$merchantKey]['created_at'] = time();
+    }
+    storageWrite($storageDir, 'merchants', $merchants);
+
+    header('Location: ' . appendQuery($returnUrl, [
+        'fpe_merchant_key' => $merchantKey,
+        'fpe_stripe_account' => $stripeAccountId,
+    ]));
+    exit;
+}
+
+/* ---------------------------------------------------------------------------
+ * Onboarding — PayPal
+ * ------------------------------------------------------------------------- */
+if ($method === 'GET' && $path === '/onboarding/paypal/start') {
     $returnUrl = (string) ($_GET['return_url'] ?? '');
     if ($returnUrl === '' || !preg_match('#^https?://#', $returnUrl)) {
         jsonResponse(400, ['error' => 'return_url invalide']);
@@ -400,12 +618,17 @@ if ($method === 'GET' && $path === '/onboarding/start') {
     $sellerNonce = bin2hex(random_bytes(16));
     $state = bin2hex(random_bytes(18));
     $states = storageRead($storageDir, 'states');
-    $states[$state] = ['seller_nonce' => $sellerNonce, 'return_url' => $returnUrl, 'created_at' => time()];
+    $states['paypal:' . $state] = [
+        'seller_nonce' => $sellerNonce,
+        'return_url' => $returnUrl,
+        'merchant_key' => (string) ($_GET['merchant_key'] ?? ''),
+        'created_at' => time(),
+    ];
     storageWrite($storageDir, 'states', $states);
 
-    $callbackUrl = $config['backend_url'] . '/onboarding/callback?state=' . $state;
+    $callbackUrl = $config['backend_url'] . '/onboarding/paypal/callback?state=' . $state;
     $oauthBase = rtrim((string) $config['paypal_oauth_base'], '/');
-    $signup = $oauthBase . '/bizsignup/partner/entry?' . http_build_query([
+    header('Location: ' . $oauthBase . '/bizsignup/partner/entry?' . http_build_query([
         'partnerId' => $config['partner_id'],
         'product' => 'ppcp',
         'integrationType' => 'FO',
@@ -413,27 +636,22 @@ if ($method === 'GET' && $path === '/onboarding/start') {
         'partnerClientId' => $config['paypal_client_id'],
         'sellerNonce' => $sellerNonce,
         'returnToPartnerUrl' => $callbackUrl,
-    ]);
-
-    header('Location: ' . $signup);
+    ]));
     exit;
 }
 
-/* ---------------------------------------------------------------------------
- * GET /onboarding/callback
- * ------------------------------------------------------------------------- */
-if ($method === 'GET' && $path === '/onboarding/callback') {
+if ($method === 'GET' && $path === '/onboarding/paypal/callback') {
     $state = (string) ($_GET['state'] ?? '');
 
     $states = storageRead($storageDir, 'states');
-    $pending = $states[$state] ?? null;
-    unset($states[$state]);
+    $pending = $states['paypal:' . $state] ?? null;
+    unset($states['paypal:' . $state]);
     storageWrite($storageDir, 'states', $states);
 
     $returnUrl = is_array($pending) ? (string) ($pending['return_url'] ?? '') : '';
     $sellerNonce = is_array($pending) ? (string) ($pending['seller_nonce'] ?? '') : '';
+    $existingKey = is_array($pending) ? (string) ($pending['merchant_key'] ?? '') : '';
 
-    // Annulation / refus du marchand
     $permissionsGranted = (string) ($_GET['permissionsGranted'] ?? '') === 'true';
     if ($returnUrl !== '' && !$permissionsGranted) {
         $message = (string) ($_GET['returnMessage'] ?? 'Onboarding PayPal annulé');
@@ -444,7 +662,6 @@ if ($method === 'GET' && $path === '/onboarding/callback') {
         jsonResponse(400, ['error' => 'État d\'onboarding inconnu.']);
     }
 
-    // Échange du sellerNonce → merchant_id + payer_id
     $integration = paypalApi(
         $config,
         'GET',
@@ -458,21 +675,23 @@ if ($method === 'GET' && $path === '/onboarding/callback') {
     $payerId = (string) ($integration['payer_id'] ?? $merchantId);
 
     $merchants = storageRead($storageDir, 'merchants');
-    $merchantKey = null;
-    foreach ($merchants as $k => $m) {
-        if (($m['paypal_merchant_id'] ?? '') === $merchantId) {
-            $merchantKey = $k;
-            break;
+    $merchantKey = $existingKey !== '' && isset($merchants[$existingKey]) ? $existingKey : null;
+    if ($merchantKey === null) {
+        foreach ($merchants as $k => $m) {
+            if (($m['paypal_merchant_id'] ?? '') === $merchantId) {
+                $merchantKey = $k;
+                break;
+            }
         }
     }
     if ($merchantKey === null) {
         $merchantKey = bin2hex(random_bytes(24));
     }
-    $merchants[$merchantKey] = [
-        'paypal_merchant_id' => $merchantId,
-        'paypal_payer_id' => $payerId,
-        'created_at' => time(),
-    ];
+    $merchants[$merchantKey]['paypal_merchant_id'] = $merchantId;
+    $merchants[$merchantKey]['paypal_payer_id'] = $payerId;
+    if (!isset($merchants[$merchantKey]['created_at'])) {
+        $merchants[$merchantKey]['created_at'] = time();
+    }
     storageWrite($storageDir, 'merchants', $merchants);
 
     header('Location: ' . appendQuery($returnUrl, [
@@ -483,17 +702,19 @@ if ($method === 'GET' && $path === '/onboarding/callback') {
 }
 
 /* ---------------------------------------------------------------------------
- * POST /create-order
- * JSON : merchant_key, amount_eur, currency, order_ref, customer_email,
- *        success_url, cancel_url
+ * POST /create-payment
+ * JSON : merchant_key, provider ('stripe'|'paypal'), amount_eur, currency,
+ *        order_ref, customer_email, success_url, cancel_url
  * ------------------------------------------------------------------------- */
-if ($method === 'POST' && $path === '/create-order') {
+if ($method === 'POST' && $path === '/create-payment') {
     $body = json_decode((string) file_get_contents('php://input'), true) ?: [];
 
     $merchantKey = (string) ($body['merchant_key'] ?? '');
+    $provider = strtolower((string) ($body['provider'] ?? ''));
     $amountEur = (float) ($body['amount_eur'] ?? 0);
     $currency = strtoupper((string) ($body['currency'] ?? 'EUR'));
     $orderRef = (string) ($body['order_ref'] ?? '');
+    $email = (string) ($body['customer_email'] ?? '');
     $successUrl = (string) ($body['success_url'] ?? '');
     $cancelUrl = (string) ($body['cancel_url'] ?? '');
 
@@ -506,120 +727,189 @@ if ($method === 'POST' && $path === '/create-order') {
         jsonResponse(400, ['error' => 'Paramètres manquants ou invalides.']);
     }
 
-    // Idempotence : si un ordre PayPal « en attente » existe déjà pour cette
-    // référence de commande, on le réutilise (pas de double débit).
-    $existing = findPendingPaymentByOrderRef($storageDir, $merchant['paypal_merchant_id'], $orderRef);
-    if ($existing !== null && !empty($existing['payment']['url'])) {
-        jsonResponse(200, ['url' => $existing['payment']['url'], 'order_id' => $existing['id']]);
-    }
-
     $totalCents = (int) round($amountEur * 100);
     $fee = commissionCents($config, $amountEur);
 
-    $order = paypalApi($config, 'POST', '/v2/checkout/orders', [
-        'intent' => 'CAPTURE',
-        'purchase_units' => [[
-            'reference_id' => $orderRef,
-            'custom_id' => $orderRef,
-            'amount' => ['currency_code' => $currency, 'value' => number_format($amountEur, 2, '.', '')],
-            'payee' => ['merchant_id' => $merchant['paypal_merchant_id']],
-            'payment_instruction' => [
-                'platform_fees' => [[
-                    'amount' => ['currency_code' => $currency, 'value' => number_format($fee / 100, 2, '.', '')],
-                ]],
-            ],
-        ]],
-        'application_context' => [
-            'return_url' => $successUrl,
-            'cancel_url' => $cancelUrl,
-            'brand_name' => 'Beassisted Pay',
-        ],
-    ], $merchant['paypal_payer_id']);
-
-    if (isset($order['error']) || empty($order['id'])) {
-        jsonResponse(502, ['error' => $order['error'] ?? 'Ordre non créé']);
-    }
-
-    $approve = '';
-    foreach (($order['links'] ?? []) as $l) {
-        if (($l['rel'] ?? '') === 'approve') {
-            $approve = (string) $l['href'];
-            break;
+    if ($provider === 'stripe') {
+        if (empty($merchant['stripe_account_id'])) {
+            jsonResponse(409, ['error' => 'Stripe non connecté pour ce marchand.']);
         }
-    }
-    if ($approve === '') {
-        jsonResponse(502, ['error' => 'Pas de lien d\'approbation renvoyé par PayPal']);
+        $existing = findPendingPaymentByRef($storageDir, 'stripe', $merchant['stripe_account_id'], $orderRef);
+        if ($existing !== null && !empty($existing['payment']['url'])) {
+            jsonResponse(200, ['url' => $existing['payment']['url'], 'payment_id' => $existing['id'], 'provider' => 'stripe']);
+        }
+        $session = stripeApi($config, 'POST', '/checkout/sessions', [
+            'mode' => 'payment',
+            'line_items[0][price_data][currency]' => strtolower($currency),
+            'line_items[0][price_data][unit_amount]' => $totalCents,
+            'line_items[0][price_data][product_data][name]' => 'Commande ' . $orderRef,
+            'line_items[0][quantity]' => 1,
+            'customer_email' => $email,
+            'client_reference_id' => $orderRef,
+            'success_url' => $successUrl,
+            'cancel_url' => $cancelUrl,
+            'payment_intent_data[application_fee_amount]' => $fee,
+            'payment_intent_data[transfer_data][destination]' => $merchant['stripe_account_id'],
+            'payment_intent_data[metadata][merchant]' => $merchantKey,
+        ]);
+
+        if (isset($session['error']) || empty($session['url'])) {
+            jsonResponse(502, ['error' => $session['error'] ?? 'Session non créée']);
+        }
+
+        paymentsUpsert($storageDir, (string) $session['id'], [
+            'provider' => 'stripe',
+            'account_ref' => $merchant['stripe_account_id'],
+            'order_ref' => $orderRef,
+            'url' => $session['url'],
+            'amount_cents' => $totalCents,
+            'fee_cents' => $fee,
+            'currency' => $currency,
+            'status' => 'pending',
+            'webhook_attempts' => 0,
+            'created_at' => time(),
+        ]);
+
+        jsonResponse(200, ['url' => $session['url'], 'payment_id' => $session['id'], 'provider' => 'stripe']);
     }
 
-    paymentsUpsert($storageDir, (string) $order['id'], [
-        'paypal_merchant_id' => $merchant['paypal_merchant_id'],
-        'order_ref' => $orderRef,
-        'url' => $approve,
-        'amount_cents' => $totalCents,
-        'fee_cents' => $fee,
-        'currency' => $currency,
-        'status' => 'pending',
-        'webhook_attempts' => 0,
-        'created_at' => time(),
-    ]);
+    if ($provider === 'paypal') {
+        if (empty($merchant['paypal_merchant_id'])) {
+            jsonResponse(409, ['error' => 'PayPal non connecté pour ce marchand.']);
+        }
+        $existing = findPendingPaymentByRef($storageDir, 'paypal', $merchant['paypal_merchant_id'], $orderRef);
+        if ($existing !== null && !empty($existing['payment']['url'])) {
+            jsonResponse(200, ['url' => $existing['payment']['url'], 'payment_id' => $existing['id'], 'provider' => 'paypal']);
+        }
+        $order = paypalApi($config, 'POST', '/v2/checkout/orders', [
+            'intent' => 'CAPTURE',
+            'purchase_units' => [[
+                'reference_id' => $orderRef,
+                'custom_id' => $orderRef,
+                'amount' => ['currency_code' => $currency, 'value' => number_format($amountEur, 2, '.', '')],
+                'payee' => ['merchant_id' => $merchant['paypal_merchant_id']],
+                'payment_instruction' => [
+                    'platform_fees' => [[
+                        'amount' => ['currency_code' => $currency, 'value' => number_format($fee / 100, 2, '.', '')],
+                    ]],
+                ],
+            ]],
+            'application_context' => [
+                'return_url' => $successUrl,
+                'cancel_url' => $cancelUrl,
+                'brand_name' => 'Beassisted Pay',
+            ],
+        ], $merchant['paypal_payer_id']);
 
-    jsonResponse(200, ['url' => $approve, 'order_id' => $order['id']]);
+        if (isset($order['error']) || empty($order['id'])) {
+            jsonResponse(502, ['error' => $order['error'] ?? 'Ordre non créé']);
+        }
+
+        $approve = '';
+        foreach (($order['links'] ?? []) as $l) {
+            if (($l['rel'] ?? '') === 'approve') {
+                $approve = (string) $l['href'];
+                break;
+            }
+        }
+        if ($approve === '') {
+            jsonResponse(502, ['error' => 'Pas de lien d\'approbation renvoyé par PayPal']);
+        }
+
+        paymentsUpsert($storageDir, (string) $order['id'], [
+            'provider' => 'paypal',
+            'account_ref' => $merchant['paypal_merchant_id'],
+            'order_ref' => $orderRef,
+            'url' => $approve,
+            'amount_cents' => $totalCents,
+            'fee_cents' => $fee,
+            'currency' => $currency,
+            'status' => 'pending',
+            'webhook_attempts' => 0,
+            'created_at' => time(),
+        ]);
+
+        jsonResponse(200, ['url' => $approve, 'payment_id' => $order['id'], 'provider' => 'paypal']);
+    }
+
+    jsonResponse(400, ['error' => 'provider invalide (attendu stripe ou paypal).']);
 }
 
 /* ---------------------------------------------------------------------------
- * GET /retrieve-order?merchant_key=…&order_id=…
+ * GET /retrieve-payment?merchant_key=…&provider=…&payment_id=…
  * ------------------------------------------------------------------------- */
-if ($method === 'GET' && $path === '/retrieve-order') {
+if ($method === 'GET' && $path === '/retrieve-payment') {
     $merchantKey = (string) ($_GET['merchant_key'] ?? '');
-    $orderId = (string) ($_GET['order_id'] ?? '');
+    $provider = strtolower((string) ($_GET['provider'] ?? ''));
+    $paymentId = (string) ($_GET['payment_id'] ?? '');
 
     $merchants = storageRead($storageDir, 'merchants');
     $merchant = $merchants[$merchantKey] ?? null;
-    if ($merchant === null || $orderId === '') {
+    if ($merchant === null || $paymentId === '') {
         jsonResponse(401, ['error' => 'Accès refusé.']);
     }
 
-    $order = paypalApi($config, 'GET', '/v2/checkout/orders/' . rawurlencode($orderId), null, $merchant['paypal_payer_id']);
-    if (isset($order['error'])) {
-        jsonResponse(502, ['error' => $order['error']]);
+    if ($provider === 'stripe') {
+        $session = stripeApi($config, 'GET', '/checkout/sessions/' . rawurlencode($paymentId));
+        if (isset($session['error'])) {
+            jsonResponse(502, ['error' => $session['error']]);
+        }
+        $destination = (string) ($session['payment_intent']['transfer_data']['destination'] ?? '');
+        if ($destination !== '' && $destination !== ($merchant['stripe_account_id'] ?? '')) {
+            jsonResponse(403, ['error' => 'Session étrangère.']);
+        }
+        jsonResponse(200, [
+            'status' => (string) ($session['payment_status'] ?? ''),
+            'order_ref' => (string) ($session['client_reference_id'] ?? ''),
+        ]);
     }
 
-    $payee = (string) ($order['purchase_units'][0]['payee']['merchant_id'] ?? '');
-    if ($payee !== '' && $payee !== $merchant['paypal_merchant_id']) {
-        jsonResponse(403, ['error' => 'Ordre étranger.']);
+    if ($provider === 'paypal') {
+        $order = paypalApi($config, 'GET', '/v2/checkout/orders/' . rawurlencode($paymentId), null, $merchant['paypal_payer_id'] ?? '');
+        if (isset($order['error'])) {
+            jsonResponse(502, ['error' => $order['error']]);
+        }
+        $payee = (string) ($order['purchase_units'][0]['payee']['merchant_id'] ?? '');
+        if ($payee !== '' && $payee !== ($merchant['paypal_merchant_id'] ?? '')) {
+            jsonResponse(403, ['error' => 'Ordre étranger.']);
+        }
+        $unit = $order['purchase_units'][0] ?? [];
+        jsonResponse(200, [
+            'status' => (string) ($order['status'] ?? ''),
+            'order_ref' => (string) ($unit['custom_id'] ?? $unit['reference_id'] ?? ''),
+        ]);
     }
 
-    $unit = $order['purchase_units'][0] ?? [];
-
-    jsonResponse(200, [
-        'status' => (string) ($order['status'] ?? ''),
-        'order_ref' => (string) ($unit['custom_id'] ?? $unit['reference_id'] ?? ''),
-    ]);
+    jsonResponse(400, ['error' => 'provider invalide.']);
 }
 
 /* ---------------------------------------------------------------------------
- * POST /capture-order
- * JSON : merchant_key, order_id
+ * POST /capture-payment  (PayPal : capture d'un ordre approuvé)
+ * JSON : merchant_key, provider, payment_id
  * ------------------------------------------------------------------------- */
-if ($method === 'POST' && $path === '/capture-order') {
+if ($method === 'POST' && $path === '/capture-payment') {
     $body = json_decode((string) file_get_contents('php://input'), true) ?: [];
     $merchantKey = (string) ($body['merchant_key'] ?? '');
-    $orderId = (string) ($body['order_id'] ?? '');
+    $provider = strtolower((string) ($body['provider'] ?? ''));
+    $paymentId = (string) ($body['payment_id'] ?? '');
 
     $merchants = storageRead($storageDir, 'merchants');
     $merchant = $merchants[$merchantKey] ?? null;
-    if ($merchant === null || $orderId === '') {
+    if ($merchant === null || $paymentId === '') {
         jsonResponse(401, ['error' => 'Accès refusé.']);
     }
+    if ($provider !== 'paypal') {
+        jsonResponse(400, ['error' => 'La capture ne concerne que PayPal.']);
+    }
 
-    $capture = paypalApi($config, 'POST', '/v2/checkout/orders/' . rawurlencode($orderId) . '/capture', null, $merchant['paypal_payer_id']);
+    $capture = paypalApi($config, 'POST', '/v2/checkout/orders/' . rawurlencode($paymentId) . '/capture', null, $merchant['paypal_payer_id'] ?? '');
     if (isset($capture['error'])) {
         jsonResponse(502, ['error' => $capture['error']]);
     }
 
     $status = (string) ($capture['status'] ?? '');
     if ($status === 'COMPLETED') {
-        paymentsUpsert($storageDir, $orderId, ['status' => 'paid', 'paid_at' => time()]);
+        paymentsUpsert($storageDir, $paymentId, ['status' => 'paid', 'paid_at' => time()]);
     }
 
     jsonResponse(200, ['status' => $status]);
@@ -627,7 +917,6 @@ if ($method === 'POST' && $path === '/capture-order') {
 
 /* ---------------------------------------------------------------------------
  * POST /register-webhook
- * JSON : merchant_key, webhook_url
  * ------------------------------------------------------------------------- */
 if ($method === 'POST' && $path === '/register-webhook') {
     $body = json_decode((string) file_get_contents('php://input'), true) ?: [];
@@ -654,73 +943,59 @@ if ($method === 'POST' && $path === '/register-webhook') {
 }
 
 /* ---------------------------------------------------------------------------
- * POST /webhook  (événements PayPal de la plateforme)
+ * POST /webhook/stripe
  * ------------------------------------------------------------------------- */
-if ($method === 'POST' && $path === '/webhook') {
+if ($method === 'POST' && $path === '/webhook/stripe') {
     $payload = (string) file_get_contents('php://input');
-    if (!verifyPaypalWebhook($config, $payload)) {
+    if (!verifyStripeWebhook($config, $payload)) {
         jsonResponse(400, ['error' => 'Signature invalide.']);
     }
 
-    // Réessaie opportunistiquement les notifications « payé » non livrées.
     retryPendingDeliveries($storageDir, $config);
 
     $event = json_decode($payload, true);
-    $type = (string) ($event['event_type'] ?? '');
-    $resource = is_array($event['resource'] ?? null) ? $event['resource'] : [];
-    $orderId = (string) ($resource['supplementary_data']['related_ids']['order_id'] ?? '');
-
-    if ($type === 'PAYMENT.CAPTURE.COMPLETED' && $orderId !== '') {
-        paymentsUpsert($storageDir, $orderId, ['status' => 'paid', 'paid_at' => time()]);
-    }
-
-    if ($type !== 'PAYMENT.CAPTURE.COMPLETED') {
+    $type = (string) ($event['type'] ?? '');
+    if ($type !== 'checkout.session.completed') {
         jsonResponse(200, ['received' => true]);
     }
 
-    // Retrouve le paiement et le marchand pour relancer la notification.
-    $payments = storageRead($storageDir, 'payments');
-    $payment = $payments[$orderId] ?? null;
-    if ($payment === null) {
-        jsonResponse(200, ['received' => true]);
-    }
-
-    $merchants = storageRead($storageDir, 'merchants');
-    $merchantKey = null;
-    $merchant = null;
-    foreach ($merchants as $k => $m) {
-        if (($m['paypal_merchant_id'] ?? '') === ($payment['paypal_merchant_id'] ?? '')) {
-            $merchantKey = $k;
-            $merchant = $m;
-            break;
-        }
-    }
-
-    if ($merchant !== null && !empty($merchant['webhook_url'])) {
-        $result = relayNotification($merchant, [
-            'order_id' => $orderId,
-            'client_reference_id' => $payment['order_ref'] ?? '',
-            'payment_status' => 'paid',
-        ], $merchantKey);
-
-        paymentsUpsert($storageDir, $orderId, [
-            'webhook_delivered' => $result['delivered'],
-            'webhook_http_code' => $result['http_code'],
-            'webhook_error' => $result['error'],
-            'webhook_attempts' => 1,
-        ]);
-    } else {
-        paymentsUpsert($storageDir, $orderId, [
-            'webhook_delivered' => false,
-            'webhook_error' => 'Marchand inconnu ou webhook non enregistré',
-        ]);
+    $session = $event['data']['object'] ?? [];
+    $sessionId = (string) ($session['id'] ?? '');
+    if ($sessionId !== '') {
+        confirmPaymentAndRelay($storageDir, $config, $sessionId);
     }
 
     jsonResponse(200, ['received' => true]);
 }
 
 /* ---------------------------------------------------------------------------
- * GET /health  (monitoring, sans authentification)
+ * POST /webhook/paypal
+ * ------------------------------------------------------------------------- */
+if ($method === 'POST' && $path === '/webhook/paypal') {
+    $payload = (string) file_get_contents('php://input');
+    if (!verifyPaypalWebhook($config, $payload)) {
+        jsonResponse(400, ['error' => 'Signature invalide.']);
+    }
+
+    retryPendingDeliveries($storageDir, $config);
+
+    $event = json_decode($payload, true);
+    $type = (string) ($event['event_type'] ?? '');
+    if ($type !== 'PAYMENT.CAPTURE.COMPLETED') {
+        jsonResponse(200, ['received' => true]);
+    }
+
+    $resource = is_array($event['resource'] ?? null) ? $event['resource'] : [];
+    $orderId = (string) ($resource['supplementary_data']['related_ids']['order_id'] ?? '');
+    if ($orderId !== '') {
+        confirmPaymentAndRelay($storageDir, $config, $orderId);
+    }
+
+    jsonResponse(200, ['received' => true]);
+}
+
+/* ---------------------------------------------------------------------------
+ * GET /health
  * ------------------------------------------------------------------------- */
 if ($method === 'GET' && $path === '/health') {
     jsonResponse(200, [
@@ -731,7 +1006,7 @@ if ($method === 'GET' && $path === '/health') {
 }
 
 /* ---------------------------------------------------------------------------
- * GET /admin/merchants  (auth plateforme)
+ * GET /admin/merchants
  * ------------------------------------------------------------------------- */
 if ($method === 'GET' && $path === '/admin/merchants') {
     if (!isAdminAuthorized($config)) {
@@ -742,8 +1017,8 @@ if ($method === 'GET' && $path === '/admin/merchants') {
     foreach (storageRead($storageDir, 'merchants') as $key => $m) {
         $rows[] = [
             'merchant_key' => $key,
+            'stripe_account_id' => $m['stripe_account_id'] ?? '',
             'paypal_merchant_id' => $m['paypal_merchant_id'] ?? '',
-            'paypal_payer_id' => $m['paypal_payer_id'] ?? '',
             'webhook_url' => $m['webhook_url'] ?? '',
             'created_at' => $m['created_at'] ?? 0,
         ];
@@ -753,7 +1028,7 @@ if ($method === 'GET' && $path === '/admin/merchants') {
 }
 
 /* ---------------------------------------------------------------------------
- * GET /admin/payments  (registre + commissions)
+ * GET /admin/payments
  * ------------------------------------------------------------------------- */
 if ($method === 'GET' && $path === '/admin/payments') {
     if (!isAdminAuthorized($config)) {
@@ -786,7 +1061,7 @@ if ($method === 'GET' && $path === '/admin/payments') {
 }
 
 /* ---------------------------------------------------------------------------
- * POST /admin/retry-webhooks  (auth plateforme)
+ * POST /admin/retry-webhooks
  * ------------------------------------------------------------------------- */
 if ($method === 'POST' && $path === '/admin/retry-webhooks') {
     if (!isAdminAuthorized($config)) {

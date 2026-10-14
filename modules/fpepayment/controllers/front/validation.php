@@ -4,8 +4,8 @@
  * ---------------------------------------------------------------------------
  * Étape « Passer la commande » :
  *   1. crée la commande PrestaShop en « attente de paiement » ;
- *   2. crée un ordre PayPal (commission + paiement direct au marchand) ;
- *   3. redirige le client vers la page d'approbation hébergée PayPal.
+ *   2. crée le paiement via le backend (Stripe ou PayPal selon le processeur choisi) ;
+ *   3. redirige le client vers la page hébergée du processeur.
  */
 
 if (!defined('_PS_VERSION_')) {
@@ -24,8 +24,12 @@ class FpePaymentValidationModuleFrontController extends ModuleFrontController
 
     public function postProcess()
     {
-        $cart = $this->context->cart;
+        $provider = strtolower((string) Tools::getValue('provider', ''));
+        if (!in_array($provider, ['stripe', 'paypal'], true)) {
+            Tools::redirect('index.php?controller=order');
+        }
 
+        $cart = $this->context->cart;
         if (!Validate::isLoadedObject($cart) || !$cart->nbProducts()) {
             Tools::redirect('index.php?controller=order');
         }
@@ -64,23 +68,31 @@ class FpePaymentValidationModuleFrontController extends ModuleFrontController
         $order = new Order((int) $orderId);
         $reference = $order->reference;
 
-        // 2. Créer l'ordre PayPal (PayPal renvoie le client avec ?token=…)
-        $successUrl = $this->context->link->getModuleLink($this->module->name, 'payment_return', [], true);
-        $cancelUrl = $this->context->link->getModuleLink($this->module->name, 'payment_return', ['cancel' => '1'], true);
+        // 2. URL de retour selon le processeur
+        $returnBase = $this->context->link->getModuleLink($this->module->name, 'payment_return', [], true);
+        $sep = str_contains($returnBase, '?') ? '&' : '?';
+        if ($provider === 'stripe') {
+            // Stripe remplace {CHECKOUT_SESSION_ID} par l'id de session au retour.
+            $successUrl = $returnBase . $sep . 'session_id={CHECKOUT_SESSION_ID}';
+        } else {
+            // PayPal ajoute ?token={order_id}&PayerID=… au retour.
+            $successUrl = $returnBase;
+        }
+        $cancelUrl = $returnBase . $sep . 'cancel=1';
 
-        $orderResult = $this->module->createPayPalOrder($successUrl, $cancelUrl, $reference, $total, $customer->email);
+        // 3. Créer le paiement via le backend
+        $result = $this->module->createPayment($provider, $successUrl, $cancelUrl, $reference, $total, $customer->email);
 
-        if (isset($orderResult['error'])) {
-            $this->errors[] = 'Erreur PayPal : ' . $orderResult['error'];
+        if (isset($result['error'])) {
+            $this->errors[] = 'Erreur de paiement : ' . $result['error'];
             $this->redirectWithNotifications('index.php?controller=order');
         }
 
-        // 3. Rediriger vers la page d'approbation hébergée PayPal
-        if (!empty($orderResult['url'])) {
-            Tools::redirect($orderResult['url']);
+        if (!empty($result['url'])) {
+            Tools::redirect($result['url']);
         }
 
-        $this->errors[] = 'PayPal n\'a pas renvoyé d\'URL de paiement.';
+        $this->errors[] = 'Aucune URL de paiement renvoyée.';
         $this->redirectWithNotifications('index.php?controller=order');
     }
 }

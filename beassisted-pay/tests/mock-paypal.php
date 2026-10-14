@@ -16,7 +16,7 @@
  *   POST /module-webhook                           → capture la notification relayée
  */
 
-$captureFile = __DIR__ . '/mock-capture.json';
+$captureFile = __DIR__ . '/mock-paypal-capture.json';
 $moduleWebhookFile = __DIR__ . '/module-webhook-received.json';
 
 function requestHeaders(): array

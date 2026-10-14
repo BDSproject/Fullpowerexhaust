@@ -1,16 +1,15 @@
 <?php
 /**
- * FPE Paiement (PayPal Commerce Platform) — module marchand distribué
+ * FPE Paiement (Stripe Connect + PayPal Commerce Platform) — module marchand distribué
  * ---------------------------------------------------------------------------
  * Ce module est destiné à être installé chez des marchands. Il est volontairement
  * LÉGER et ne contient AUCUN identifiant de la plateforme :
  *
- *   - le marchand clique « Se connecter à PayPal » → onboarding hébergé PayPal ;
+ *   - le marchand connecte Stripe (CB) et/ou PayPal, chacun en un clic ;
  *   - le backend Beassisted détient les identifiants de la plateforme, prélève
- *     sa commission (platform_fees) et le marchand reçoit ses fonds directement
- *     sur son compte PayPal (payee.merchant_id) ;
- *   - ce module ne fait qu'appeler le backend (clé API « marchand ») et
- *     confirmer les commandes.
+ *     sa commission et route les fonds (reversement Stripe / paiement direct PayPal) ;
+ *   - REDONDANCE : si l'un des deux processeurs est bloqué/déconnecté, l'autre
+ *     continue d'accepter les paiements.
  *
  * Sécurité : les identifiants de plateforme ne transitent JAMAIS par ce module.
  */
@@ -30,7 +29,7 @@ class FpePayment extends PaymentModule
     {
         $this->name = 'fpepayment';
         $this->tab = 'payments_gateways';
-        $this->version = '3.0.0';
+        $this->version = '4.0.0';
         $this->author = 'Beassisted';
         $this->need_instance = 0;
         $this->bootstrap = true;
@@ -39,8 +38,8 @@ class FpePayment extends PaymentModule
 
         parent::__construct();
 
-        $this->displayName = 'Paiement par PayPal ou carte bancaire';
-        $this->description = 'Encaissement via PayPal (PayPal ou CB), fonds versés directement sur le compte PayPal du marchand. Connexion en un clic, aucune clé à saisir.';
+        $this->displayName = 'Paiement par carte ou PayPal';
+        $this->description = 'CB (Stripe Connect) + PayPal, avec bascule automatique en cas de blocage d\'un processeur. Connexion en un clic, aucune clé à saisir.';
         $this->ps_versions_compliancy = ['min' => '1.7.0.0', 'max' => '9.99.99'];
         $this->confirmUninstall = $this->l('Désinstaller le module de paiement ?');
     }
@@ -51,7 +50,8 @@ class FpePayment extends PaymentModule
             && $this->registerHook('paymentOptions')
             && Configuration::updateValue('FPE_PAY_BACKEND_URL', self::DEFAULT_BACKEND_URL)
             && Configuration::updateValue('FPE_PAY_MERCHANT_KEY', '')
-            && Configuration::updateValue('FPE_PAY_ACCOUNT', '')
+            && Configuration::updateValue('FPE_PAY_STRIPE_ACCOUNT', '')
+            && Configuration::updateValue('FPE_PAY_PAYPAL_ACCOUNT', '')
             && Configuration::updateValue('FPE_PAY_AWAITING_STATE', (int) Configuration::get('PS_OS_CHEQUE'));
     }
 
@@ -60,7 +60,8 @@ class FpePayment extends PaymentModule
         return parent::uninstall()
             && Configuration::deleteByName('FPE_PAY_BACKEND_URL')
             && Configuration::deleteByName('FPE_PAY_MERCHANT_KEY')
-            && Configuration::deleteByName('FPE_PAY_ACCOUNT')
+            && Configuration::deleteByName('FPE_PAY_STRIPE_ACCOUNT')
+            && Configuration::deleteByName('FPE_PAY_PAYPAL_ACCOUNT')
             && Configuration::deleteByName('FPE_PAY_AWAITING_STATE');
     }
 
@@ -72,16 +73,26 @@ class FpePayment extends PaymentModule
         if (!$this->active || !isset($params['cart']) || !$this->checkCurrency($params['cart'])) {
             return [];
         }
-        if ($this->getMerchantKey() === '' || $this->getBackendUrl() === '') {
-            return [];
+
+        $options = [];
+
+        if ($this->isStripeConnected()) {
+            $cb = new PaymentOption();
+            $cb->setModuleName($this->name)
+                ->setCallToActionText($this->l('Payer par carte bancaire'))
+                ->setAction($this->context->link->getModuleLink($this->name, 'validation', ['provider' => 'stripe'], true));
+            $options[] = $cb;
         }
 
-        $option = new PaymentOption();
-        $option->setModuleName($this->name)
-            ->setCallToActionText($this->l('Payer par PayPal ou carte bancaire'))
-            ->setAction($this->context->link->getModuleLink($this->name, 'validation', [], true));
+        if ($this->isPayPalConnected()) {
+            $pp = new PaymentOption();
+            $pp->setModuleName($this->name)
+                ->setCallToActionText($this->l('Payer par PayPal'))
+                ->setAction($this->context->link->getModuleLink($this->name, 'validation', ['provider' => 'paypal'], true));
+            $options[] = $pp;
+        }
 
-        return [$option];
+        return $options;
     }
 
     private function checkCurrency(Cart $cart): bool
@@ -98,26 +109,36 @@ class FpePayment extends PaymentModule
     {
         $output = '';
 
-        // Retour de l'onboarding PayPal : le backend renvoie la clé + le merchant_id
+        // Retour d'onboarding — Stripe
         $key = (string) Tools::getValue('fpe_merchant_key', '');
-        $account = (string) Tools::getValue('fpe_paypal_account', '');
-        if ($key !== '' && $account !== '') {
+        $stripeAccount = (string) Tools::getValue('fpe_stripe_account', '');
+        if ($key !== '' && $stripeAccount !== '') {
             Configuration::updateValue('FPE_PAY_MERCHANT_KEY', $key);
-            Configuration::updateValue('FPE_PAY_ACCOUNT', $account);
+            Configuration::updateValue('FPE_PAY_STRIPE_ACCOUNT', $stripeAccount);
             $this->registerWebhook();
-            $output .= $this->displayConfirmation($this->l('PayPal connecté : ') . $account);
+            $output .= $this->displayConfirmation($this->l('Stripe connecté : ') . $stripeAccount);
         }
 
-        // Échec / annulation de l'onboarding PayPal
+        // Retour d'onboarding — PayPal
+        $paypalAccount = (string) Tools::getValue('fpe_paypal_account', '');
+        if ($key !== '' && $paypalAccount !== '') {
+            Configuration::updateValue('FPE_PAY_MERCHANT_KEY', $key);
+            Configuration::updateValue('FPE_PAY_PAYPAL_ACCOUNT', $paypalAccount);
+            $this->registerWebhook();
+            $output .= $this->displayConfirmation($this->l('PayPal connecté : ') . $paypalAccount);
+        }
+
+        // Échec / annulation d'un onboarding
         $error = (string) Tools::getValue('fpe_error', '');
         if ($error !== '') {
-            $output .= $this->displayError($this->l('Connexion PayPal non aboutie : ') . $error);
+            $output .= $this->displayError($this->l('Connexion non aboutie : ') . $error);
         }
 
         if (Tools::isSubmit('submitFpeDisconnect')) {
             Configuration::updateValue('FPE_PAY_MERCHANT_KEY', '');
-            Configuration::updateValue('FPE_PAY_ACCOUNT', '');
-            $output .= $this->displayConfirmation($this->l('PayPal déconnecté.'));
+            Configuration::updateValue('FPE_PAY_STRIPE_ACCOUNT', '');
+            Configuration::updateValue('FPE_PAY_PAYPAL_ACCOUNT', '');
+            $output .= $this->displayConfirmation($this->l('Comptes déconnectés.'));
         }
 
         if (Tools::isSubmit('submitFpeConfig')) {
@@ -130,19 +151,24 @@ class FpePayment extends PaymentModule
         }
 
         $backendUrl = $this->getBackendUrl();
-        $connected = $this->getMerchantKey() !== '' && $this->getAccountId() !== '';
-
         $returnUrl = $this->context->link->getAdminLink('AdminModules', true, [], ['configure' => $this->name]);
-        $connectUrl = $backendUrl !== ''
-            ? rtrim($backendUrl, '/') . '/onboarding/start?' . http_build_query(['return_url' => $returnUrl])
+
+        $connectStripeUrl = $backendUrl !== ''
+            ? rtrim($backendUrl, '/') . '/onboarding/stripe/start?' . http_build_query(['return_url' => $returnUrl, 'merchant_key' => $this->getMerchantKey()])
+            : '';
+        $connectPayPalUrl = $backendUrl !== ''
+            ? rtrim($backendUrl, '/') . '/onboarding/paypal/start?' . http_build_query(['return_url' => $returnUrl, 'merchant_key' => $this->getMerchantKey()])
             : '';
 
         $this->context->smarty->assign([
             'fpe' => [
                 'backend_url' => $backendUrl,
-                'connected' => $connected,
-                'account' => $this->getAccountId(),
-                'connect_url' => $connectUrl,
+                'connected_stripe' => $this->isStripeConnected(),
+                'connected_paypal' => $this->isPayPalConnected(),
+                'stripe_account' => $this->getStripeAccountId(),
+                'paypal_account' => $this->getPayPalAccountId(),
+                'connect_stripe_url' => $connectStripeUrl,
+                'connect_paypal_url' => $connectPayPalUrl,
                 'awaiting_state' => (int) Configuration::get('FPE_PAY_AWAITING_STATE'),
                 'order_states' => OrderState::getOrderStates((int) $this->context->language->id),
             ],
@@ -166,9 +192,24 @@ class FpePayment extends PaymentModule
         return (string) Configuration::get('FPE_PAY_MERCHANT_KEY');
     }
 
-    public function getAccountId(): string
+    public function getStripeAccountId(): string
     {
-        return (string) Configuration::get('FPE_PAY_ACCOUNT');
+        return (string) Configuration::get('FPE_PAY_STRIPE_ACCOUNT');
+    }
+
+    public function getPayPalAccountId(): string
+    {
+        return (string) Configuration::get('FPE_PAY_PAYPAL_ACCOUNT');
+    }
+
+    public function isStripeConnected(): bool
+    {
+        return $this->getMerchantKey() !== '' && $this->getStripeAccountId() !== '';
+    }
+
+    public function isPayPalConnected(): bool
+    {
+        return $this->getMerchantKey() !== '' && $this->getPayPalAccountId() !== '';
     }
 
     /* --------------------------------------------------------------------- */
@@ -210,12 +251,13 @@ class FpePayment extends PaymentModule
     }
 
     /**
-     * Crée un ordre PayPal via le backend (commission + paiement direct au marchand).
+     * Crée un paiement via le backend (commission prélevée côté plateforme).
      */
-    public function createPayPalOrder(string $successUrl, string $cancelUrl, string $orderReference, float $totalEur, string $customerEmail): array
+    public function createPayment(string $provider, string $successUrl, string $cancelUrl, string $orderReference, float $totalEur, string $customerEmail): array
     {
-        return $this->backendRequest('POST', '/create-order', [
+        return $this->backendRequest('POST', '/create-payment', [
             'merchant_key' => $this->getMerchantKey(),
+            'provider' => $provider,
             'amount_eur' => round($totalEur, 2),
             'currency' => 'eur',
             'order_ref' => $orderReference,
@@ -226,24 +268,26 @@ class FpePayment extends PaymentModule
     }
 
     /**
-     * Récupère le statut d'un ordre PayPal via le backend.
+     * Récupère le statut d'un paiement via le backend.
      */
-    public function retrievePayPalOrder(string $orderId): array
+    public function retrievePayment(string $provider, string $paymentId): array
     {
-        return $this->backendRequest('GET', '/retrieve-order?' . http_build_query([
+        return $this->backendRequest('GET', '/retrieve-payment?' . http_build_query([
             'merchant_key' => $this->getMerchantKey(),
-            'order_id' => $orderId,
+            'provider' => $provider,
+            'payment_id' => $paymentId,
         ]));
     }
 
     /**
      * Capture un ordre PayPal approuvé via le backend.
      */
-    public function capturePayPalOrder(string $orderId): array
+    public function capturePayment(string $provider, string $paymentId): array
     {
-        return $this->backendRequest('POST', '/capture-order', [
+        return $this->backendRequest('POST', '/capture-payment', [
             'merchant_key' => $this->getMerchantKey(),
-            'order_id' => $orderId,
+            'provider' => $provider,
+            'payment_id' => $paymentId,
         ]);
     }
 

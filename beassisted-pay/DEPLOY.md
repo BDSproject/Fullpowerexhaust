@@ -1,24 +1,24 @@
-# Beassisted Pay — Guide de mise en production (PayPal Commerce Platform)
+# Beassisted Pay — Guide de mise en production (Stripe + PayPal)
 
 Ce guide couvre, dans l'ordre, tout ce qu'il faut faire **une seule fois** côté
-Beassisted pour mettre la plateforme en service, puis connecter un marchand.
+Beassisted pour mettre la plateforme en service (deux processeurs en parallèle),
+puis connecter un marchand.
 
-> Prérequis : PHP 8.0+, HTTPS, et un compte **plateforme** PayPal (programme
-> « plateforme » / partenaire).
+> Prérequis : PHP 8.0+, HTTPS, et les deux comptes plateforme (Stripe Connect +
+> PayPal partenaire).
 
 ---
 
-## 1. Obtenir les identifiants de plateforme (PayPal Partner)
+## 1. Obtenir les identifiants des deux plateformes
 
-Contrairement à Stripe Connect, PayPal exige une approbation au programme
-**plateforme**. Contactez PayPal (programme « Marketplace / Platform ») pour :
+### Stripe Connect (CB)
+1. Activer **Stripe Connect (Standard)** sur le compte Beassisted.
+2. Noter : `stripe_secret_key` (`sk_live_…`), `stripe_connect_client_id`
+   (`ca_…`, Dashboard → Paramètres → Connect).
 
-1. Être approuvé en tant que **partenaire**.
-2. Obtenir : **`partner_id`**, **`client_id`** et **`client_secret`** (dashboard
-   PayPal Developer), ainsi qu'un accès au **sandbox partenaire**.
-
-Ces identifiants correspondent dans `config.local.php` à `partner_id`,
-`paypal_client_id` et `paypal_client_secret`.
+### PayPal Commerce Platform
+1. Faire approuver Beassisted au programme **plateforme** PayPal (partenaire).
+2. Obtenir : `partner_id`, `paypal_client_id`, `paypal_client_secret` + sandbox.
 
 ---
 
@@ -37,13 +37,11 @@ beassisted-pay/
     └── index.php        (garde anti-listage)
 ```
 
-**Ne jamais uploader** : `config.local.php` ni `data/*.json` (données/secrets).
+**Ne jamais uploader** : `config.local.php` ni `data/*.json`.
 
 ```bash
-chmod -R u+rwX beassisted-pay/data   # dossier data/ en écriture
+chmod -R u+rwX beassisted-pay/data
 ```
-
-Vérifiez le HTTPS (obligatoire pour PayPal et l'onboarding).
 
 ---
 
@@ -53,33 +51,29 @@ Vérifiez le HTTPS (obligatoire pour PayPal et l'onboarding).
 cp config.example.php config.local.php
 ```
 
-Renseignez :
+Renseignez les **deux** blocs :
 
 | Clé | Valeur |
 |---|---|
-| `paypal_client_id` | `client_id` de la plateforme |
-| `paypal_client_secret` | `secret` de la plateforme |
-| `partner_id` | `partner_id` PayPal |
+| `stripe_secret_key` / `stripe_connect_client_id` / `stripe_webhook_secret` | Stripe |
+| `paypal_client_id` / `paypal_client_secret` / `partner_id` / `paypal_webhook_id` | PayPal |
 | `backend_url` | `https://pay.beassistednow.com` |
-| `webhook_id` | ID du webhook (créé à l'étape 4) |
 | `admin_token` | valeur longue et aléatoire |
-| `webhook_max_attempts` | `5` (relances de notification) |
-| `commission_type` / `commission_value` | `percent` / `3` (3 %) |
-
-Générez `admin_token` :
+| `webhook_max_attempts` | `5` |
+| `commission_type` / `commission_value` | `percent` / `3` |
 
 ```bash
-php -r 'echo bin2hex(random_bytes(24)), PHP_EOL;'
+php -r 'echo bin2hex(random_bytes(24)), PHP_EOL;'   # génère admin_token
 ```
 
 ---
 
-## 4. Créer le webhook PayPal
+## 4. Créer les webhooks
 
-1. Dashboard PayPal Developer → **Webhooks** → ajouter un endpoint.
-2. URL : `https://pay.beassistednow.com/webhook`.
-3. Événements : `PAYMENT.CAPTURE.COMPLETED`.
-4. Copiez l'**ID du webhook** → `webhook_id`.
+- **Stripe** : `https://pay.beassistednow.com/webhook/stripe` → événement
+  `checkout.session.completed` → copier `whsec_…`.
+- **PayPal** : `https://pay.beassistednow.com/webhook/paypal` → événement
+  `PAYMENT.CAPTURE.COMPLETED` → copier l'ID du webhook.
 
 ---
 
@@ -89,57 +83,53 @@ php -r 'echo bin2hex(random_bytes(24)), PHP_EOL;'
 curl -s https://pay.beassistednow.com/health
 # → {"ok":true,"merchants":0,"payments":0}
 
-curl -s -H "Authorization: Bearer VOTRE_ADMIN_TOKEN" \
-     https://pay.beassistednow.com/admin/merchants
-# → {"merchants":[]}
+curl -s -H "Authorization: Bearer VOTRE_ADMIN_TOKEN" https://pay.beassistednow.com/admin/merchants
 ```
 
 ---
 
 ## 6. Mettre à jour l'URL par défaut du module
 
-Dans `modules/fpepayment/fpepayment.php`, remplacez la constante
-`DEFAULT_BACKEND_URL` par votre URL réelle si elle diffère du placeholder
-`https://pay.beassistednow.com`.
+Dans `modules/fpepayment/fpepayment.php`, remplacez `DEFAULT_BACKEND_URL` par
+votre URL réelle si elle diffère du placeholder.
 
 ---
 
 ## 7. Connecter un marchand (test réel)
 
-1. Chez le marchand : installez `modules/fpepayment/`.
-2. Back-office → **Paiement par PayPal ou carte bancaire** → bouton
-   **« Se connecter à PayPal »**.
-3. PayPal ouvre l'onboarding → le marchand connecte son compte PayPal → retour
-   automatique au BO → badge **« Connecté à PayPal »**.
-4. Vérifiez dans `/admin/merchants` que le marchand apparaît.
-5. Passez une commande test : l'option apparaît à l'étape paiement, PayPal
-   encaisse, le marchand reçoit les fonds sur son PayPal, la commande est
-   confirmée automatiquement, et `/admin/payments` montre la commission perçue.
+1. Installer `modules/fpepayment/` chez le marchand.
+2. BO → **Paiement par carte ou PayPal** → boutons **« Se connecter à Stripe »**
+   et **« Se connecter à PayPal »**.
+3. Après chaque connexion, vérifier dans `/admin/merchants` que le marchand
+   apparaît avec son `stripe_account_id` et/ou `paypal_merchant_id`.
+4. Passer des commandes test par CB (Stripe) et par PayPal : les fonds partent
+   respectivement vers le compte connecté Stripe et le compte PayPal du marchand ;
+   `/admin/payments` montre les commissions perçues.
 
 ---
 
-## 8. Test d'intégration local (sans compte réel)
+## 8. Test d'intégration local (sans comptes réels)
 
-Le test bout-en-bout simule PayPal et vérifie commission + paiement direct +
-webhook (signature RSA vérifiée) + annulation :
+Simule les DEUX processeurs et vérifie commission + routage + webhooks signés
+(Stripe HMAC + PayPal RSA) + annulation + relance :
 
 ```bash
 bash beassisted-pay/tests/run-integration.sh
-# → « ✅ INTÉGRATION VALIDÉE » (31 assertions)
+# → « ✅ INTÉGRATION VALIDÉE » (33 assertions)
 ```
 
 ---
 
 ## Rappels
 
-- **Commission** : dans ce schéma multiparty, le **marchand** est *merchant of
-  record* (il encaisse et facture le client) ; Beassisted prélève sa commission
-  via `platform_fees`. Valider la facturation avec un comptable.
-- **Relance des notifications** : si le site d'un marchand est indisponible au
-  moment du webhook PayPal, la notification « payé » est conservée et rejouée
-  (jusqu'à `webhook_max_attempts`) — automatiquement à chaque webhook suivant,
-  ou manuellement / par cron :
+- **Redondance** : si un processeur est bloqué, l'autre continue (l'option
+  correspondante reste visible au checkout).
+- **Commission** : Stripe → Beassisted *merchant of record* (encaisse puis
+  reverse) ; PayPal → le marchand *merchant of record* (encaisse directement,
+  Beassisted prélève `platform_fees`). Valider avec un comptable.
+- **Relance des notifications** : rejouées automatiquement jusqu'à
+  `webhook_max_attempts`, ou manuellement / par cron :
   `curl -X POST -H "Authorization: Bearer $ADMIN_TOKEN" https://pay.beassistednow.com/admin/retry-webhooks`.
 - **Devise** : EUR uniquement.
-- **Échelle** : le stockage JSON (`merchants.json` / `payments.json`) convient
-  au démarrage ; migrer vers SQL avant un fort volume.
+- **Échelle** : stockage JSON suffisant au démarrage ; migrer vers SQL avant un
+  fort volume.

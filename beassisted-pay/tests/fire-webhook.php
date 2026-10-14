@@ -43,7 +43,7 @@ $message = $transmissionId . '|' . $transmissionTime . '|' . $webhookId . '|' . 
 openssl_sign($message, $sig, $keyPem, OPENSSL_ALGO_SHA256);
 $sigB64 = base64_encode($sig);
 
-$ch = curl_init(rtrim($backend, '/') . '/webhook');
+$ch = curl_init(rtrim($backend, '/') . '/webhook/paypal');
 curl_setopt_array($ch, [
     CURLOPT_POST => true,
     CURLOPT_POSTFIELDS => $payload,
