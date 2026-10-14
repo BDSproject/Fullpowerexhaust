@@ -2,64 +2,56 @@
 
 Beassisted
 
-Everything below is written in English. The fields between [brackets] are for
-you to complete before sending.
+Everything below is in English. Fields between [brackets] are for you to fill
+in before sending.
 
 ---
 
-## Who we are
+## Questions from PayPal, and our answers
 
-We are Beassisted, a web and e-commerce agency. Our day-to-day job is building
-online stores for our clients, and then running them.
+**Q1. Can you please provide a deeper background on your business model?**
 
-One thing kept coming up with every client: payments. They wanted to accept
-PayPal and card payments without the hassle of signing up somewhere, copying
-API keys, or hiring a developer. So we built our own payment solution and we
-ship it with the stores we build.
+We are a web and e-commerce agency. We build online stores for our clients and
+run them. Along the way we built our own payment solution: a plugin for
+PrestaShop and WooCommerce, plus a small backend we host. Our merchants connect
+PayPal in one click and can then accept PayPal and cards. We earn a commission
+(platform_fees) on each payment. We are not the seller of the goods, just the
+one moving the payment along.
 
-Today it is a plugin for PrestaShop and WooCommerce, connected to a small
-backend that we host ourselves. We plan to release modules for other CMSs as
-well, so the same solution can be offered to any merchant we work with, no
-matter what their store is built on.
+**Q2. How do payments flow through your platform?**
 
-## How a payment actually flows
+Here is how a payment flows. The customer picks PayPal or card at checkout. Our
+plugin calls our backend to create a PayPal order (POST /v2/checkout/orders),
+with the merchant as the payee and our commission in platform_fees. The
+customer is sent to PayPal's page and approves. The order is captured, the
+money lands on the merchant's PayPal account, and our commission comes to us
+through platform_fees. PayPal then sends us PAYMENT.CAPTURE.COMPLETED. We check
+the signature and tell the store to confirm the order.
 
-A customer reaches the checkout and chooses PayPal or card. From there:
+**Q3. Who is the Merchant of Record in the use-case of your platform?**
 
-1. Our plugin calls our backend, which creates a PayPal order through the
-   Orders API. The merchant is set as the payee, and our commission goes in
-   platform_fees.
-2. The customer is sent to PayPal's hosted page and approves the payment. They
-   can pay with their PayPal account or with a card, no PayPal account needed.
-3. The order is captured. The money lands on the merchant's PayPal account, and
-   our commission is settled to us through platform_fees.
-4. PayPal sends us the PAYMENT.CAPTURE.COMPLETED webhook. We check the
-   signature, then tell the merchant's store to confirm the order.
+The merchant is the Merchant of Record. They sell the goods, they invoice the
+customer, and they are the payee on every transaction. We are not the seller.
+We just handle the payment and take our commission.
 
-## Who is the Merchant of Record
+**Q4. Have you done any testing through PayPal's sandbox / developer pages?**
 
-The merchant. They sell the goods, they invoice the customer, and they are the
-payee on every transaction. We are not the seller. We just move the payment
-along and take our commission.
+Not yet on PayPal's sandbox, because we do not have the partner sandbox
+credentials yet. What we have done is build the whole integration and test it
+end to end against a local simulation of the PayPal API: onboarding, order
+creation with platform_fees, capture, webhook signature checks, retries,
+idempotency. As soon as we have the credentials, we can run the real sandbox
+test quickly.
 
-## Commission
+**Q5. Will you accept a commission from your merchants through this integration?**
 
-Yes. We take a commission on each payment through platform_fees. It is
-configured per platform, and the default is 3% (we can also do a fixed amount).
+Yes. We take a commission on every payment through platform_fees. The default
+is 3%, and we can also do a fixed amount. It is set per platform.
 
-## Testing so far
+**Q6. Are you leveraging a 3rd-party (Dokan / WooCommerce Plugin) to host your platform?**
 
-Honest answer: we have not yet tested against PayPal's sandbox, because we do
-not have the partner sandbox credentials yet. What we have done is build the
-full integration and test it end-to-end against a local simulation of the PayPal
-API: seller onboarding, order creation with platform_fees, capture, webhook
-signature verification, retries, and idempotency. The moment we get the partner
-credentials, we can plug in the sandbox and validate the real flow quickly.
-
-## Third-party tools
-
-None. The platform is entirely our own code: the backend we host, plus the
-plugins we wrote. We do not use Dokan or any third-party marketplace plugin.
+No. It is all our own code, the backend we host and the plugins we wrote. We do
+not use Dokan or any third party marketplace plugin.
 
 ---
 
@@ -130,7 +122,7 @@ I would like to join the PayPal Platform / Partner program so the merchants we
 serve can accept PayPal and cards, with the money going straight to their
 PayPal account and a commission collected on our side through platform_fees.
 
-The integration is already built and tested end-to-end. What we are missing are
+The integration is already built and tested end to end. What we are missing are
 the partner credentials (partner_id, client_id, client_secret) and access to
 the partner sandbox, so we can validate the real flow and go live.
 
