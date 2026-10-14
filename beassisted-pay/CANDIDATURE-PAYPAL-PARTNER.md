@@ -187,7 +187,63 @@ Beassisted — [title]
 
 ---
 
-## 11. Next technical steps (once approved)
+## 11. Partner review Q&A (answers to PayPal's standard questions)
+
+**Q — Can you please provide a deeper background on your business model?**
+
+Beassisted is a web & e-commerce agency that designs, builds and operates
+online stores for its merchant clients. As part of that service, Beassisted
+provides its own in-house payment solution — a CMS plugin (PrestaShop,
+WooCommerce, and others) connected to a hosted backend — so its merchants can
+accept PayPal and credit/debit cards with a one-click connection and no
+technical setup. Beassisted's revenue comes from a commission (`platform_fees`)
+collected on each payment processed through the platform. Beassisted is a
+technology/payment facilitator, not the seller of the goods.
+
+**Q — How do payments flow through your platform?**
+
+1. The buyer selects payment at the merchant's checkout (PayPal or card).
+2. The merchant's CMS plugin calls Beassisted's backend API to create a PayPal
+   order (`POST /v2/checkout/orders`), setting the merchant as `payee` and
+   Beassisted's commission in `platform_fees`.
+3. The buyer is redirected to PayPal's hosted page and approves the payment
+   (PayPal balance or card, guest checkout included).
+4. The order is captured; funds are credited to the merchant's PayPal account,
+   and the commission is settled to Beassisted via `platform_fees`.
+5. PayPal sends `PAYMENT.CAPTURE.COMPLETED` to Beassisted's backend, which
+   verifies the signature and notifies the merchant's store to confirm the order.
+
+**Q — Who is the Merchant of Record in the use-case of your platform?**
+
+The **merchant** (the store owner) is the Merchant of Record: it is the `payee`
+in every transaction, it invoices the end buyer, and it is the seller of the
+goods/services. Beassisted is not the seller; it only facilitates the payment
+and collects a commission.
+
+**Q — Have you done any testing through PayPal's sandbox / developer pages?**
+
+Not yet through PayPal's sandbox, because we do not yet have partner sandbox
+credentials. However, the integration has been **built and tested end-to-end
+against a local simulation of the PayPal API** (seller onboarding, order
+creation with `platform_fees`, capture, webhook signature verification, retries,
+idempotency). We are ready to complete real sandbox validation as soon as the
+partner credentials are provided.
+
+**Q — Will you accept a commission from your merchants through this integration?**
+
+Yes. Beassisted collects a commission on each payment via PayPal's
+`platform_fees`, configured per platform (default 3%, percentage or fixed
+amount).
+
+**Q — Are you leveraging a 3rd-party (Dokan / WooCommerce Plugin) to host your platform?**
+
+No. The platform is entirely our own in-house development — a custom hosted
+backend API plus our own CMS modules. We do not use Dokan or any third-party
+marketplace plugin.
+
+---
+
+## 12. Next technical steps (once approved)
 
 1. Fill `beassisted-pay/config.local.php` with the partner sandbox credentials
    (`partner_id`, `paypal_client_id`, `paypal_client_secret`).
