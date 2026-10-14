@@ -1,8 +1,8 @@
 <?php
 /**
- * FPE Paiement — retour du client depuis la page hébergée PayPal.
- *   - succès : vérifie/capture l'ordre, confirme la commande, redirige vers la
- *     confirmation de commande ;
+ * FPE Paiement — retour du client depuis la page hébergée du processeur.
+ *   - Stripe : session_id={CHECKOUT_SESSION_ID} (remplacé par Stripe) ;
+ *   - PayPal : ?token={order_id}&PayerID=… ;
  *   - annulation : renvoie vers le tunnel.
  */
 
@@ -17,7 +17,6 @@ class FpePaymentPaymentReturnModuleFrontController extends ModuleFrontController
     public function postProcess()
     {
         $cancel = (bool) Tools::getValue('cancel', false);
-
         if ($cancel) {
             $this->context->smarty->assign('fpe_canceled', true);
             $this->setTemplate('module:fpepayment/views/templates/front/payment_return.tpl');
@@ -25,46 +24,68 @@ class FpePaymentPaymentReturnModuleFrontController extends ModuleFrontController
             return;
         }
 
-        // PayPal renvoie ?token={order_id}&PayerID=…
-        $orderId = (string) Tools::getValue('token', '');
-        if ($orderId === '') {
-            Tools::redirect('index.php?controller=order');
-        }
+        $sessionId = (string) Tools::getValue('session_id', '');
+        $token = (string) Tools::getValue('token', '');
 
-        $session = $this->module->retrievePayPalOrder($orderId);
-        $status = (string) ($session['status'] ?? '');
-
-        // Ordre approuvé par l'acheteur → capture (encaisse) maintenant
-        if ($status === 'APPROVED') {
-            $capture = $this->module->capturePayPalOrder($orderId);
-            $status = (string) ($capture['status'] ?? $status);
-        }
-
-        if ($status === 'COMPLETED') {
+        // ── Stripe ──
+        if ($sessionId !== '' && $sessionId !== '{CHECKOUT_SESSION_ID}') {
+            $session = $this->module->retrievePayment('stripe', $sessionId);
+            $paid = (string) ($session['status'] ?? '') === 'paid';
             $reference = (string) ($session['order_ref'] ?? '');
-            $order = $reference !== '' ? $this->module->getOrderByReference($reference) : null;
 
-            if ($order) {
-                $this->module->markOrderAsPaid($order);
-
-                $customer = new Customer((int) $order->id_customer);
-                $cart = new Cart((int) $order->id_cart);
-
-                Tools::redirect(
-                    'index.php?controller=order-confirmation&id_cart=' . (int) $cart->id
-                    . '&id_module=' . (int) $this->module->id
-                    . '&id_order=' . (int) $order->id
-                    . '&key=' . $customer->secure_key
-                );
+            if ($paid) {
+                $this->redirectToConfirmation($reference);
             }
+
+            $this->context->smarty->assign(['fpe_paid' => false, 'fpe_pending' => true]);
+            $this->setTemplate('module:fpepayment/views/templates/front/payment_return.tpl');
+
+            return;
         }
 
-        // Paiement pas encore confirmé (le webhook peut être en retard) : page
-        // de confirmation « en cours », rafraîchie automatiquement.
-        $this->context->smarty->assign([
-            'fpe_paid' => $status === 'COMPLETED',
-            'fpe_pending' => $status !== 'COMPLETED',
-        ]);
+        // ── PayPal ──
+        if ($token !== '') {
+            $session = $this->module->retrievePayment('paypal', $token);
+            $status = (string) ($session['status'] ?? '');
+            $reference = (string) ($session['order_ref'] ?? '');
+
+            if ($status === 'APPROVED') {
+                $capture = $this->module->capturePayment('paypal', $token);
+                $status = (string) ($capture['status'] ?? $status);
+            }
+
+            if ($status === 'COMPLETED') {
+                $this->redirectToConfirmation($reference);
+            }
+
+            $this->context->smarty->assign(['fpe_paid' => false, 'fpe_pending' => true]);
+            $this->setTemplate('module:fpepayment/views/templates/front/payment_return.tpl');
+
+            return;
+        }
+
+        Tools::redirect('index.php?controller=order');
+    }
+
+    /** Confirme la commande et redirige vers la page de confirmation officielle. */
+    private function redirectToConfirmation(string $reference): void
+    {
+        $order = $reference !== '' ? $this->module->getOrderByReference($reference) : null;
+        if ($order) {
+            $this->module->markOrderAsPaid($order);
+
+            $customer = new Customer((int) $order->id_customer);
+            $cart = new Cart((int) $order->id_cart);
+
+            Tools::redirect(
+                'index.php?controller=order-confirmation&id_cart=' . (int) $cart->id
+                . '&id_module=' . (int) $this->module->id
+                . '&id_order=' . (int) $order->id
+                . '&key=' . $customer->secure_key
+            );
+        }
+
+        $this->context->smarty->assign(['fpe_paid' => false, 'fpe_pending' => true]);
         $this->setTemplate('module:fpepayment/views/templates/front/payment_return.tpl');
     }
 }
