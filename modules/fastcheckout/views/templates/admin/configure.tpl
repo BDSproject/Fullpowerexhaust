@@ -1,7 +1,7 @@
 {* fastCheckout — configuration (zéro friction : deux boutons, réglages cachés) *}
 <div class="panel">
   <div class="panel-heading">
-    <i class="icon-credit-card"></i> Paiement
+    <i class="icon-credit-card"></i> fastCheckout
   </div>
   <div class="panel-body">
 
