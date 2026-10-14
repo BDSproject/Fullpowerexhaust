@@ -1,49 +1,42 @@
-{* FPE Paiement — configuration (BO minimal, deux processeurs) *}
+{* FPE Paiement — configuration (zéro friction : deux boutons, réglages cachés) *}
 <div class="panel">
   <div class="panel-heading">
-    <i class="icon-credit-card"></i> Paiement par carte ou PayPal
+    <i class="icon-credit-card"></i> Paiement
   </div>
   <div class="panel-body">
 
-    {if $fpe.connected_stripe || $fpe.connected_paypal}
-      <div class="well">
-        <div class="row">
-          <div class="col-lg-8">
-            <p class="help-block" style="margin:0;">
-              <i class="icon-info-circle"></i>
-              Les moyens de paiement connectés ci-dessous sont actifs au checkout.
-              Si l'un des deux processeurs est bloqué, l'autre continue de fonctionner.
-            </p>
-          </div>
-          <div class="col-lg-4 text-right">
-            <form method="post">
-              <button type="submit" name="submitFpeDisconnect" class="btn btn-danger">
-                <i class="icon-unlink"></i> Tout déconnecter
-              </button>
-            </form>
-          </div>
-        </div>
-      </div>
-    {/if}
+    <div class="alert alert-info" style="margin-top:0;">
+      <p style="margin:0;">
+        <strong>Activez le paiement en un clic.</strong>
+        Connectez au moins un compte pour commencer. Connectez les deux pour les
+        meilleurs tarifs et une bascule automatique si l'un est indisponible.
+      </p>
+    </div>
 
-    {* ── Stripe (CB) ── *}
+    {* ── Carte bancaire (Stripe) ── *}
     <div class="well">
       <div class="row">
-        <div class="col-lg-7">
-          <h4 style="margin-top:0;"><i class="icon-credit-card"></i> Carte bancaire (Stripe)</h4>
+        <div class="col-lg-8">
+          <h4 style="margin-top:0;"><i class="icon-credit-card"></i> Carte bancaire</h4>
           {if $fpe.connected_stripe}
-            <p>
-              <span class="label label-success"><i class="icon-check"></i> Connecté</span>
-              &nbsp; Compte : <code>{$fpe.stripe_account|escape:'html':'UTF-8'}</code>
-            </p>
-            <p class="help-block" style="margin:0;">Le paiement par carte bancaire est actif au checkout.</p>
+            <span class="label label-success"><i class="icon-check"></i> Actif</span>
+            &nbsp; <code>{$fpe.stripe_account|escape:'html':'UTF-8'}</code>
+            <p class="help-block" style="margin:0;">Vos clients peuvent payer par carte bancaire.</p>
           {else}
-            <p>Connectez Stripe pour accepter la carte bancaire (CB).</p>
-            {if $fpe.connect_stripe_url}
-              <a href="{$fpe.connect_stripe_url|escape:'html':'UTF-8'}" class="btn btn-primary">
-                <i class="icon-external-link"></i> Se connecter à Stripe
-              </a>
-            {/if}
+            <p class="help-block">Acceptez les cartes (CB) au meilleur tarif.</p>
+          {/if}
+        </div>
+        <div class="col-lg-4 text-right">
+          {if $fpe.connected_stripe}
+            <form method="post" style="display:inline;">
+              <button type="submit" name="submitFpeDisconnectStripe" class="btn btn-default btn-sm">
+                <i class="icon-unlink"></i> Déconnecter
+              </button>
+            </form>
+          {else}
+            <a href="{$fpe.connect_stripe_url|escape:'html':'UTF-8'}" class="btn btn-primary">
+              <i class="icon-external-link"></i> Connecter
+            </a>
           {/if}
         </div>
       </div>
@@ -52,51 +45,62 @@
     {* ── PayPal ── *}
     <div class="well">
       <div class="row">
-        <div class="col-lg-7">
+        <div class="col-lg-8">
           <h4 style="margin-top:0;"><i class="icon-paypal"></i> PayPal</h4>
           {if $fpe.connected_paypal}
-            <p>
-              <span class="label label-success"><i class="icon-check"></i> Connecté</span>
-              &nbsp; Compte : <code>{$fpe.paypal_account|escape:'html':'UTF-8'}</code>
-            </p>
+            <span class="label label-success"><i class="icon-check"></i> Actif</span>
+            &nbsp; <code>{$fpe.paypal_account|escape:'html':'UTF-8'}</code>
             <p class="help-block" style="margin:0;">Les fonds sont versés directement sur votre compte PayPal.</p>
           {else}
-            <p>Connectez PayPal pour recevoir les fonds directement sur votre compte PayPal.</p>
-            {if $fpe.connect_paypal_url}
-              <a href="{$fpe.connect_paypal_url|escape:'html':'UTF-8'}" class="btn btn-primary">
-                <i class="icon-external-link"></i> Se connecter à PayPal
-              </a>
-            {/if}
+            <p class="help-block">Recevez les paiements PayPal directement sur votre compte.</p>
+          {/if}
+        </div>
+        <div class="col-lg-4 text-right">
+          {if $fpe.connected_paypal}
+            <form method="post" style="display:inline;">
+              <button type="submit" name="submitFpeDisconnectPaypal" class="btn btn-default btn-sm">
+                <i class="icon-unlink"></i> Déconnecter
+              </button>
+            </form>
+          {else}
+            <a href="{$fpe.connect_paypal_url|escape:'html':'UTF-8'}" class="btn btn-primary">
+              <i class="icon-external-link"></i> Connecter
+            </a>
           {/if}
         </div>
       </div>
     </div>
 
-    <form method="post" class="form-horizontal">
-      <div class="form-group">
-        <label class="control-label col-lg-3">Backend Beassisted</label>
-        <div class="col-lg-9">
-          <input type="text" name="FPE_PAY_BACKEND_URL" value="{$fpe.backend_url|escape:'html':'UTF-8'}" class="form-control fixed-width-xxl" placeholder="https://pay.beassistednow.com">
-          <p class="help-block">Adresse du service de paiement Beassisted (pré-remplie — ne modifiez que si Beassisted vous le demande).</p>
+    {* ── Paramètres avancés (repliés, pour les cas particuliers uniquement) ── *}
+    <details style="margin-top:15px;">
+      <summary style="cursor:pointer; color:#666;"><i class="icon-cog"></i> Paramètres avancés</summary>
+      <form method="post" class="form-horizontal" style="margin-top:10px;">
+        <div class="form-group">
+          <label class="control-label col-lg-3">Backend Beassisted</label>
+          <div class="col-lg-9">
+            <input type="text" name="FPE_PAY_BACKEND_URL" value="{$fpe.backend_url|escape:'html':'UTF-8'}" class="form-control fixed-width-xxl" placeholder="https://pay.beassistednow.com">
+            <p class="help-block">Pré-rempli par Beassisted. Ne modifiez que sur demande.</p>
+          </div>
         </div>
-      </div>
 
-      <div class="form-group">
-        <label class="control-label col-lg-3">État « en attente de paiement »</label>
-        <div class="col-lg-9">
-          <select name="FPE_PAY_AWAITING_STATE" class="form-control fixed-width-xl">
-            {foreach from=$fpe.order_states item=state}
-              <option value="{$state.id_order_state}" {if $fpe.awaiting_state == $state.id_order_state}selected{/if}>{$state.name|escape:'html':'UTF-8'}</option>
-            {/foreach}
-          </select>
+        <div class="form-group">
+          <label class="control-label col-lg-3">État « en attente de paiement »</label>
+          <div class="col-lg-9">
+            <select name="FPE_PAY_AWAITING_STATE" class="form-control fixed-width-xl">
+              {foreach from=$fpe.order_states item=state}
+                <option value="{$state.id_order_state}" {if $fpe.awaiting_state == $state.id_order_state}selected{/if}>{$state.name|escape:'html':'UTF-8'}</option>
+              {/foreach}
+            </select>
+          </div>
         </div>
-      </div>
 
-      <div class="panel-footer">
-        <button type="submit" name="submitFpeConfig" class="btn btn-primary pull-right">
-          <i class="process-icon-save"></i> Enregistrer
-        </button>
-      </div>
-    </form>
+        <div class="panel-footer">
+          <button type="submit" name="submitFpeConfig" class="btn btn-primary pull-right">
+            <i class="process-icon-save"></i> Enregistrer
+          </button>
+        </div>
+      </form>
+    </details>
+
   </div>
 </div>

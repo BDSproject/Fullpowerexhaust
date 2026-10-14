@@ -134,11 +134,14 @@ class FpePayment extends PaymentModule
             $output .= $this->displayError($this->l('Connexion non aboutie : ') . $error);
         }
 
-        if (Tools::isSubmit('submitFpeDisconnect')) {
-            Configuration::updateValue('FPE_PAY_MERCHANT_KEY', '');
+        if (Tools::isSubmit('submitFpeDisconnectStripe')) {
             Configuration::updateValue('FPE_PAY_STRIPE_ACCOUNT', '');
+            $output .= $this->displayConfirmation($this->l('Carte bancaire (Stripe) déconnectée.'));
+        }
+
+        if (Tools::isSubmit('submitFpeDisconnectPaypal')) {
             Configuration::updateValue('FPE_PAY_PAYPAL_ACCOUNT', '');
-            $output .= $this->displayConfirmation($this->l('Comptes déconnectés.'));
+            $output .= $this->displayConfirmation($this->l('PayPal déconnecté.'));
         }
 
         if (Tools::isSubmit('submitFpeConfig')) {
