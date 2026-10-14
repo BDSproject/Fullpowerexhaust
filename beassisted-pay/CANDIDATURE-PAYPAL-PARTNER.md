@@ -1,253 +1,155 @@
-# Application - PayPal Partner Program (Commerce Platform)
+# PayPal Partner Program - Application
 
-> Use this dossier for: (1) the PayPal partner contact form, (2) the cover
-> email, (3) the call with the partnerships team.
-> Fields in `[brackets]` must be completed by Beassisted.
-> **All content is provided in English.**
+Beassisted
+
+Everything below is written in English. The fields between [brackets] are for
+you to complete before sending.
 
 ---
 
-## 1. Company identity (to be completed)
+## Who we are
+
+We are Beassisted, a web and e-commerce agency. Our day-to-day job is building
+online stores for our clients, and then running them.
+
+One thing kept coming up with every client: payments. They wanted to accept
+PayPal and card payments without the hassle of signing up somewhere, copying
+API keys, or hiring a developer. So we built our own payment solution and we
+ship it with the stores we build.
+
+Today it is a plugin for PrestaShop and WooCommerce, connected to a small
+backend that we host ourselves. We plan to release modules for other CMSs as
+well, so the same solution can be offered to any merchant we work with, no
+matter what their store is built on.
+
+## How a payment actually flows
+
+A customer reaches the checkout and chooses PayPal or card. From there:
+
+1. Our plugin calls our backend, which creates a PayPal order through the
+   Orders API. The merchant is set as the payee, and our commission goes in
+   platform_fees.
+2. The customer is sent to PayPal's hosted page and approves the payment. They
+   can pay with their PayPal account or with a card, no PayPal account needed.
+3. The order is captured. The money lands on the merchant's PayPal account, and
+   our commission is settled to us through platform_fees.
+4. PayPal sends us the PAYMENT.CAPTURE.COMPLETED webhook. We check the
+   signature, then tell the merchant's store to confirm the order.
+
+## Who is the Merchant of Record
+
+The merchant. They sell the goods, they invoice the customer, and they are the
+payee on every transaction. We are not the seller. We just move the payment
+along and take our commission.
+
+## Commission
+
+Yes. We take a commission on each payment through platform_fees. It is
+configured per platform, and the default is 3% (we can also do a fixed amount).
+
+## Testing so far
+
+Honest answer: we have not yet tested against PayPal's sandbox, because we do
+not have the partner sandbox credentials yet. What we have done is build the
+full integration and test it end-to-end against a local simulation of the PayPal
+API: seller onboarding, order creation with platform_fees, capture, webhook
+signature verification, retries, and idempotency. The moment we get the partner
+credentials, we can plug in the sandbox and validate the real flow quickly.
+
+## Third-party tools
+
+None. The platform is entirely our own code: the backend we host, plus the
+plugins we wrote. We do not use Dokan or any third-party marketplace plugin.
+
+---
+
+## Company details (to complete)
 
 | Field | Value |
 |---|---|
-| Legal name | **Beassisted** |
-| Legal form | `[SAS / SARL / sole trader / …]` |
-| Company registration no. (SIRET) | `[to be completed]` |
-| Activity code (NAF/APE) | `[to be completed]` |
-| Registered address | `[to be completed]` |
-| Legal representative | `[Name, title]` |
-| Contact email | `[to be completed]` |
-| Phone | `[to be completed]` |
-| Website | `[beassisted… / fullpowerexhaust.com]` |
+| Legal name | Beassisted |
+| Legal form | [SAS / SARL / sole trader / ...] |
+| Company registration no. (SIRET) | [to complete] |
+| Activity code (NAF/APE) | [to complete] |
+| Registered address | [to complete] |
+| Legal representative | [name, title] |
+| Contact email | [to complete] |
+| Phone | [to complete] |
+| Website | [beassisted... / fullpowerexhaust.com] |
 
----
+## Projected volumes (to complete)
 
-## 2. About the company
+- Number of merchants targeted over 12 months: [to complete]
+- Estimated monthly transaction volume: [to complete] EUR
+- Average order value: [to complete] EUR
+- Merchant sectors: [e.g. auto and moto spare parts]
 
-Beassisted is a **web & e-commerce agency** that builds and operates **online
-stores for its clients**. As part of that service, Beassisted provides its own
-**in-house payment solution** to those merchants, so they can accept **PayPal
-and credit/debit cards** with zero technical setup - a one-click connection.
+## Compliance and documents
 
-Beassisted also develops **payment modules for all major CMS platforms**
-(PrestaShop, WooCommerce, and others), so the same solution can be offered to a
-broad range of merchants regardless of their e-commerce stack.
+Documents we understand PayPal usually asks for (we will confirm with your
+team):
 
----
-
-## 3. The product / solution
-
-**A multiparty payment platform with CMS modules (PrestaShop, WooCommerce, and more).**
-
-- A **distributed plugin/module** installed on the merchant's CMS (minimal
-  admin, one-click **"Connect with PayPal"** onboarding, no keys to enter).
-- A **backend API** hosted by Beassisted that orchestrates payments on behalf
-  of the merchants.
-
-Payment flow:
-```
-Buyer (PayPal or card) → Beassisted backend → PayPal order
-    → payee.merchant_id = merchant's PayPal account (funds go directly to the merchant)
-    → platform_fees = Beassisted commission
-    → PAYMENT.CAPTURE.COMPLETED webhook → order confirmation
-```
-
-**Key points for PayPal:**
-- **Multiparty model**: the merchant (seller) is *merchant of record* - it
-  collects funds and invoices its customers; Beassisted takes a commission
-  (`platform_fees`).
-- Buyers pay **by PayPal or credit/debit card** on the PayPal-hosted page
-  (guest checkout, no PayPal account required).
-- **Currency: EUR only** initially.
-- **Compliance**: no illegal card surcharging (PSD2/DSP2 compliant), charge
-  amounts always match the order total exactly.
-
----
-
-## 4. Business model
-
-| Item | Detail |
-|---|---|
-| Activity type | Payment platform / marketplace (B2B) |
-| Beassisted's customers | E-commerce merchants (built/operated by Beassisted or third-party) |
-| Beassisted revenue | Percentage commission (`platform_fees`) on each payment |
-| Funds recipient | Merchant's PayPal account (direct payment) |
-| Who invoices the end buyer | The merchant (merchant of record) |
-
----
-
-## 5. PayPal product requested
-
-**PayPal Commerce Platform - "Platform / Partner" program (multiparty).**
-
-Technical capabilities already implemented:
-- **Seller onboarding**: partner sign-up link (`bizsignup/partner/entry`) +
-  `sellerNonce` exchange → `merchant_id` / `payer_id`.
-- **Order creation**: `POST /v2/checkout/orders` with
-  `purchase_units[].payee.merchant_id` (merchant) and
-  `purchase_units[].payment_instruction.platform_fees[]` (commission).
-- **Capture**: `POST /v2/checkout/orders/{id}/capture`.
-- **Webhooks**: `PAYMENT.CAPTURE.COMPLETED` with signature verification
-  (`PAYPAL-TRANSMISSION-*` + certificate).
-
----
-
-## 6. Technical readiness (key selling point)
-
-The solution is **already built and tested end-to-end** against a simulated
-PayPal environment (34 integration assertions: onboarding, commission, direct
-payout, capture, signed webhook, retry, idempotency).
-
-Once the partner credentials are provided (`partner_id`, `client_id`,
-`client_secret` + **partner sandbox**), Beassisted can:
-1. connect the **sandbox** and validate the real flow within a few days;
-2. go live and onboard its first merchants.
-
----
-
-## 7. Projected volumes (to be completed)
-
-| Indicator | Estimate |
-|---|---|
-| Target number of merchants (12 months) | `[to be completed]` |
-| Estimated monthly transaction volume | `[to be completed] €` |
-| Average order value | `[to be completed] €` |
-| Merchant sectors | `[e.g. auto/moto spare parts - FullPowerExhaust]` |
-
----
-
-## 8. Compliance & documents to prepare
-
-Documents commonly requested by PayPal for business onboarding (confirm with the
-partnerships team):
-
-- [ ] Company registration extract / certificate of incorporation (recent)
+- [ ] Certificate of incorporation / company registration extract (recent)
 - [ ] Articles of association
 - [ ] ID of the legal representative
 - [ ] Bank account proof (RIB/IBAN)
-- [ ] Description of the website/solution (this document)
-- [ ] Proof of domain name ownership
+- [ ] This description of our solution
+- [ ] Proof of domain ownership
 
-Compliance points to mention:
-- **PSD2 / DSP2** compliant (no card surcharge, SCA handled by PayPal).
-- **GDPR**: only payment-necessary data is processed.
-- **Refund / dispute** policy handled through PayPal.
+A few points worth stating clearly:
 
----
-
-## 9. Where to apply
-
-1. **PayPal partner contact form (France)**:
-   `https://www.paypal.com/fr/webapps/mpp/partner-program/contact-us`
-   (or "Become a partner" on paypal.com → Business).
-2. Select the **"Platform / Marketplace"** profile (or "Payment solution
-   provider").
-3. Attach this dossier + the documents from section 8.
-
-Expected process (per the official program page):
-1. Submit the form describing the business and the solution.
-2. PayPal contacts you to discuss requirements.
-3. Integration, possible certification, then partner credentials + sandbox access.
+- We do not surcharge cards. This keeps us PSD2 / DSP2 compliant.
+- SCA is handled on PayPal's side.
+- We only process the data needed to complete a payment, in line with GDPR.
+- Refunds and disputes go through PayPal.
 
 ---
 
-## 10. Cover email (ready-to-send template)
+## Where we are applying
 
-```
-Subject: PayPal Partner Program application - E-commerce payment platform (PrestaShop, WooCommerce)
+The PayPal partner contact form for France is here:
+
+https://www.paypal.com/fr/webapps/mpp/partner-program/contact-us
+
+We will select the "Platform / Marketplace" profile and attach this document
+plus the files above.
+
+---
+
+## Cover email
+
+Subject: PayPal Partner Program application - payment solution for the stores we build
 
 Hello,
 
-We are Beassisted, a web & e-commerce agency that builds online stores for our
-clients and provides them our own payment solution. We would like to join the
-PayPal "Platform / Partner" program (PayPal Commerce Platform) so that the
-merchants we serve can accept PayPal and credit/debit cards, with funds paid
-directly into their PayPal account and a platform commission collected on our
-side (platform_fees).
+My name is [your name], I run Beassisted. We are a web and e-commerce agency:
+we build online stores for our clients. To make payments easier for them, we
+built our own payment solution and we ship it with every store we deliver.
 
-Our solution is already developed and tested end-to-end (one-click seller
-onboarding, order creation/capture, PAYMENT.CAPTURE.COMPLETED webhooks). We
-only need the partner credentials (partner_id, client_id, client_secret) and
-access to the partner sandbox to validate the real flow and go live.
+I would like to join the PayPal Platform / Partner program so the merchants we
+serve can accept PayPal and cards, with the money going straight to their
+PayPal account and a commission collected on our side through platform_fees.
 
-Please find the full application dossier attached:
-- company presentation and business model;
-- technical description of the integration;
-- projected volumes;
-- compliance documents.
+The integration is already built and tested end-to-end. What we are missing are
+the partner credentials (partner_id, client_id, client_secret) and access to
+the partner sandbox, so we can validate the real flow and go live.
 
-We remain available for a call at your convenience.
+I have attached the full details: who we are, how payments flow, who the
+merchant of record is, the volumes we expect, and the compliance documents.
 
-Best regards,
-[First and last name]
-Beassisted - [title]
+Happy to hop on a call whenever works for you.
+
+Thanks,
+[your name]
+Beassisted
 [email] - [phone]
-```
 
 ---
 
-## 11. Partner review Q&A (answers to PayPal's standard questions)
+## Next steps once approved
 
-**Q - Can you please provide a deeper background on your business model?**
-
-Beassisted is a web & e-commerce agency that designs, builds and operates
-online stores for its merchant clients. As part of that service, Beassisted
-provides its own in-house payment solution - a CMS plugin (PrestaShop,
-WooCommerce, and others) connected to a hosted backend - so its merchants can
-accept PayPal and credit/debit cards with a one-click connection and no
-technical setup. Beassisted's revenue comes from a commission (`platform_fees`)
-collected on each payment processed through the platform. Beassisted is a
-technology/payment facilitator, not the seller of the goods.
-
-**Q - How do payments flow through your platform?**
-
-1. The buyer selects payment at the merchant's checkout (PayPal or card).
-2. The merchant's CMS plugin calls Beassisted's backend API to create a PayPal
-   order (`POST /v2/checkout/orders`), setting the merchant as `payee` and
-   Beassisted's commission in `platform_fees`.
-3. The buyer is redirected to PayPal's hosted page and approves the payment
-   (PayPal balance or card, guest checkout included).
-4. The order is captured; funds are credited to the merchant's PayPal account,
-   and the commission is settled to Beassisted via `platform_fees`.
-5. PayPal sends `PAYMENT.CAPTURE.COMPLETED` to Beassisted's backend, which
-   verifies the signature and notifies the merchant's store to confirm the order.
-
-**Q - Who is the Merchant of Record in the use-case of your platform?**
-
-The **merchant** (the store owner) is the Merchant of Record: it is the `payee`
-in every transaction, it invoices the end buyer, and it is the seller of the
-goods/services. Beassisted is not the seller; it only facilitates the payment
-and collects a commission.
-
-**Q - Have you done any testing through PayPal's sandbox / developer pages?**
-
-Not yet through PayPal's sandbox, because we do not yet have partner sandbox
-credentials. However, the integration has been **built and tested end-to-end
-against a local simulation of the PayPal API** (seller onboarding, order
-creation with `platform_fees`, capture, webhook signature verification, retries,
-idempotency). We are ready to complete real sandbox validation as soon as the
-partner credentials are provided.
-
-**Q - Will you accept a commission from your merchants through this integration?**
-
-Yes. Beassisted collects a commission on each payment via PayPal's
-`platform_fees`, configured per platform (default 3%, percentage or fixed
-amount).
-
-**Q - Are you leveraging a 3rd-party (Dokan / WooCommerce Plugin) to host your platform?**
-
-No. The platform is entirely our own in-house development - a custom hosted
-backend API plus our own CMS modules. We do not use Dokan or any third-party
-marketplace plugin.
-
----
-
-## 12. Next technical steps (once approved)
-
-1. Fill `beassisted-pay/config.local.php` with the partner sandbox credentials
-   (`partner_id`, `paypal_client_id`, `paypal_client_secret`).
-2. Test the real onboarding + a payment in **sandbox**.
-3. Create the `PAYMENT.CAPTURE.COMPLETED` webhook.
-4. Switch to production (`paypal_api_base`/`paypal_oauth_base` live) and onboard
-   the first merchants.
+1. Put the sandbox credentials (partner_id, paypal_client_id,
+   paypal_client_secret) into beassisted-pay/config.local.php.
+2. Run a real onboarding and a test payment in the sandbox.
+3. Create the PAYMENT.CAPTURE.COMPLETED webhook.
+4. Switch to production and onboard the first merchants.
