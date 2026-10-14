@@ -4,8 +4,8 @@
  * ---------------------------------------------------------------------------
  * Étape « Passer la commande » :
  *   1. crée la commande PrestaShop en « attente de paiement » ;
- *   2. crée une Checkout Session Stripe ;
- *   3. redirige le client vers la page de paiement hébergée par Stripe.
+ *   2. crée un ordre PayPal (commission + paiement direct au marchand) ;
+ *   3. redirige le client vers la page d'approbation hébergée PayPal.
  */
 
 if (!defined('_PS_VERSION_')) {
@@ -41,7 +41,7 @@ class FpePaymentValidationModuleFrontController extends ModuleFrontController
         }
 
         $total = (float) $cart->getOrderTotal();
-        $awaitingState = (int) Configuration::get('FPE_STRIPE_AWAITING_STATE', null, null, null, (int) Configuration::get('PS_OS_CHEQUE'));
+        $awaitingState = (int) Configuration::get('FPE_PAY_AWAITING_STATE', null, null, null, (int) Configuration::get('PS_OS_CHEQUE'));
 
         // 1. Créer la commande « en attente de paiement »
         $this->module->validateOrder(
@@ -56,31 +56,31 @@ class FpePaymentValidationModuleFrontController extends ModuleFrontController
             $customer->secure_key
         );
 
-        $order = Order::getOrderByCartId((int) $cart->id);
-        if (!$order) {
+        $orderId = Order::getOrderByCartId((int) $cart->id);
+        if (!$orderId) {
             $this->errors[] = $this->l('Impossible de créer la commande.');
             $this->redirectWithNotifications('index.php?controller=order');
         }
-        $order = new Order((int) $order);
+        $order = new Order((int) $orderId);
         $reference = $order->reference;
 
-        // 2. Créer la session Stripe
-        $successUrl = $this->context->link->getModuleLink($this->module->name, 'payment_return', ['session_id' => '{CHECKOUT_SESSION_ID}'], true);
+        // 2. Créer l'ordre PayPal (PayPal renvoie le client avec ?token=…)
+        $successUrl = $this->context->link->getModuleLink($this->module->name, 'payment_return', [], true);
         $cancelUrl = $this->context->link->getModuleLink($this->module->name, 'payment_return', ['cancel' => '1'], true);
 
-        $session = $this->module->createCheckoutSession($successUrl, $cancelUrl, $reference, $total, $customer->email);
+        $orderResult = $this->module->createPayPalOrder($successUrl, $cancelUrl, $reference, $total, $customer->email);
 
-        if (isset($session['error'])) {
-            $this->errors[] = 'Erreur Stripe : ' . $session['error'];
+        if (isset($orderResult['error'])) {
+            $this->errors[] = 'Erreur PayPal : ' . $orderResult['error'];
             $this->redirectWithNotifications('index.php?controller=order');
         }
 
-        // 3. Rediriger vers la page hébergée Stripe
-        if (!empty($session['url'])) {
-            Tools::redirect($session['url']);
+        // 3. Rediriger vers la page d'approbation hébergée PayPal
+        if (!empty($orderResult['url'])) {
+            Tools::redirect($orderResult['url']);
         }
 
-        $this->errors[] = 'Stripe n\'a pas renvoyé d\'URL de paiement.';
+        $this->errors[] = 'PayPal n\'a pas renvoyé d\'URL de paiement.';
         $this->redirectWithNotifications('index.php?controller=order');
     }
 }

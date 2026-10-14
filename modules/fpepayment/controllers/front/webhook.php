@@ -2,9 +2,9 @@
 /**
  * FPE Paiement — webhook (notification du backend Beassisted)
  * ---------------------------------------------------------------------------
- * Le backend reçoit les événements Stripe (clé plateforme) et transmet ici une
- * notification signée avec la clé API du marchand. Ce contrôleur vérifie la
- * signature et confirme la commande.
+ * Le backend reçoit les événements PayPal (identifiants plateforme) et transmet
+ * ici une notification signée avec la clé API du marchand. Ce contrôleur vérifie
+ * la signature et confirme la commande.
  */
 
 if (!defined('_PS_VERSION_')) {

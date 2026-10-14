@@ -1,8 +1,8 @@
 <?php
 /**
- * FPE Paiement — retour du client depuis la page hébergée Stripe.
- *   - succès : vérifie la session, confirme la commande si besoin, redirige
- *     vers la confirmation de commande ;
+ * FPE Paiement — retour du client depuis la page hébergée PayPal.
+ *   - succès : vérifie/capture l'ordre, confirme la commande, redirige vers la
+ *     confirmation de commande ;
  *   - annulation : renvoie vers le tunnel.
  */
 
@@ -16,7 +16,6 @@ class FpePaymentPaymentReturnModuleFrontController extends ModuleFrontController
 
     public function postProcess()
     {
-        $sessionId = (string) Tools::getValue('session_id', '');
         $cancel = (bool) Tools::getValue('cancel', false);
 
         if ($cancel) {
@@ -26,15 +25,23 @@ class FpePaymentPaymentReturnModuleFrontController extends ModuleFrontController
             return;
         }
 
-        if ($sessionId === '' || $sessionId === '{CHECKOUT_SESSION_ID}') {
+        // PayPal renvoie ?token={order_id}&PayerID=…
+        $orderId = (string) Tools::getValue('token', '');
+        if ($orderId === '') {
             Tools::redirect('index.php?controller=order');
         }
 
-        $session = $this->module->retrieveCheckoutSession($sessionId);
-        $paid = ($session['payment_status'] ?? '') === 'paid';
+        $session = $this->module->retrievePayPalOrder($orderId);
+        $status = (string) ($session['status'] ?? '');
 
-        if ($paid) {
-            $reference = $session['client_reference_id'] ?? '';
+        // Ordre approuvé par l'acheteur → capture (encaisse) maintenant
+        if ($status === 'APPROVED') {
+            $capture = $this->module->capturePayPalOrder($orderId);
+            $status = (string) ($capture['status'] ?? $status);
+        }
+
+        if ($status === 'COMPLETED') {
+            $reference = (string) ($session['order_ref'] ?? '');
             $order = $reference !== '' ? $this->module->getOrderByReference($reference) : null;
 
             if ($order) {
@@ -43,7 +50,6 @@ class FpePaymentPaymentReturnModuleFrontController extends ModuleFrontController
                 $customer = new Customer((int) $order->id_customer);
                 $cart = new Cart((int) $order->id_cart);
 
-                // Redirection officielle vers la confirmation de commande
                 Tools::redirect(
                     'index.php?controller=order-confirmation&id_cart=' . (int) $cart->id
                     . '&id_module=' . (int) $this->module->id
@@ -56,8 +62,8 @@ class FpePaymentPaymentReturnModuleFrontController extends ModuleFrontController
         // Paiement pas encore confirmé (le webhook peut être en retard) : page
         // de confirmation « en cours », rafraîchie automatiquement.
         $this->context->smarty->assign([
-            'fpe_paid' => $paid,
-            'fpe_pending' => !$paid,
+            'fpe_paid' => $status === 'COMPLETED',
+            'fpe_pending' => $status !== 'COMPLETED',
         ]);
         $this->setTemplate('module:fpepayment/views/templates/front/payment_return.tpl');
     }
