@@ -23,6 +23,11 @@ return [
     // Secret de signature du webhook Stripe (Dashboard → Webhooks)
     'webhook_secret' => 'whsec_xxxxxxxxxxxx',
 
+    // Bases d'API Stripe — ne pas modifier en production.
+    // Utiles pour pointer vers un Stripe simulé lors des tests d'intégration.
+    'stripe_api_base' => 'https://api.stripe.com',
+    'stripe_oauth_base' => 'https://connect.stripe.com',
+
     // Commission par défaut prélevée par Beassisted sur chaque paiement
     'commission_type' => 'percent',   // 'percent' ou 'fixed'
     'commission_value' => 3,          // 3 (%) ou 1.50 (€)

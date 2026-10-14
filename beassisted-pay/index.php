@@ -31,6 +31,7 @@ if (!is_file($configFile)) {
     exit;
 }
 $config = require $configFile;
+$GLOBALS['fpe_config'] = $config;   // rendu accessible aux fonctions ci-dessous
 $storageDir = rtrim((string) $config['storage_dir'], '/');
 if (!is_dir($storageDir)) {
     @mkdir($storageDir, 0755, true);
@@ -61,7 +62,8 @@ function storageWrite(string $storageDir, string $name, array $data): void
 /** Appel HTTP à l'API Stripe (cURL). */
 function stripeApi(string $secretKey, string $method, string $path, array $params = []): array
 {
-    $url = 'https://api.stripe.com/v1' . $path;
+    $base = (string) ($GLOBALS['fpe_config']['stripe_api_base'] ?? 'https://api.stripe.com');
+    $url = rtrim($base, '/') . '/v1' . $path;
     $headers = [
         'Authorization: Bearer ' . $secretKey,
         'Content-Type: application/x-www-form-urlencoded',
@@ -85,7 +87,6 @@ function stripeApi(string $secretKey, string $method, string $path, array $param
     $body = (string) curl_exec($ch);
     $err = curl_error($ch);
     $code = (int) curl_getinfo($ch, CURLINFO_HTTP_CODE);
-    curl_close($ch);
 
     $json = json_decode($body, true);
     if ($err) {
@@ -149,7 +150,8 @@ if ($method === 'GET' && $path === '/onboarding/start') {
     storageWrite($storageDir, 'states', $states);
 
     $redirectUrl = $config['backend_url'] . '/onboarding/callback';
-    $oauth = 'https://connect.stripe.com/oauth/authorize?' . http_build_query([
+    $oauthBase = (string) ($config['stripe_oauth_base'] ?? 'https://connect.stripe.com');
+    $oauth = $oauthBase . '/oauth/authorize?' . http_build_query([
         'response_type' => 'code',
         'client_id' => $config['connect_client_id'],
         'scope' => 'read_write',
@@ -178,7 +180,8 @@ if ($method === 'GET' && $path === '/onboarding/callback') {
 
     // Échange du code contre l'identifiant du compte connecté
     // (endpoint OAuth dédié : connect.stripe.com, PAS api.stripe.com)
-    $ch = curl_init('https://connect.stripe.com/oauth/token');
+    $oauthBase = (string) ($config['stripe_oauth_base'] ?? 'https://connect.stripe.com');
+    $ch = curl_init($oauthBase . '/oauth/token');
     curl_setopt_array($ch, [
         CURLOPT_POST => true,
         CURLOPT_POSTFIELDS => http_build_query([
@@ -190,7 +193,7 @@ if ($method === 'GET' && $path === '/onboarding/callback') {
         CURLOPT_TIMEOUT => 30,
     ]);
     $oauthBody = (string) curl_exec($ch);
-    curl_close($ch);
+
     $res = json_decode($oauthBody, true) ?: [];
 
     if (isset($res['error']) || empty($res['stripe_user_id'])) {
@@ -372,7 +375,7 @@ if ($method === 'POST' && $path === '/webhook') {
             CURLOPT_TIMEOUT => 10,
         ]);
         curl_exec($ch);
-        curl_close($ch);
+
     }
 
     jsonResponse(200, ['received' => true]);
