@@ -46,7 +46,7 @@ test quickly.
 **Q5. Will you accept a commission from your merchants through this integration?**
 
 Yes. We take a commission on every payment through platform_fees. The default
-is 3%, and we can also do a fixed amount. It is set per platform.
+is 2%, and we can also do a fixed amount. It is set per platform.
 
 **Q6. Are you leveraging a 3rd-party (Dokan / WooCommerce Plugin) to host your platform?**
 

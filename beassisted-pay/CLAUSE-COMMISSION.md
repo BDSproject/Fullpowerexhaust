@@ -9,17 +9,22 @@
 
 ## 1. Objet du service
 
-Beassisted met à disposition du Marchand la solution de paiement dénommée
-« fastCheckout », permettant l'encaissement des paiements par carte bancaire
-(via Stripe Connect) et par PayPal (via PayPal Commerce Platform) sur la
-boutique en ligne du Marchand.
+Dans le cadre du modèle « **boutique offerte** », Beassisted conçoit, met en
+ligne et maintient la boutique en ligne du Marchand, et met à sa disposition la
+solution de paiement dénommée « fastCheckout », permettant l'encaissement des
+paiements par carte bancaire (via Stripe Connect) et par PayPal (via PayPal
+Commerce Platform).
+
+La boutique et la solution de paiement sont fournies **sans frais de mise en
+place ni abonnement**. La rémunération de Beassisted provient exclusivement de
+la commission définie à l'article 2.
 
 ## 2. Commission
 
-En contrepartie de la fourniture et de la maintenance de la solution, le
-Marchand accepte que Beassisted perçoive une **commission de `[X] %`** (par
-défaut 3 %) sur le **montant total TTC de chaque transaction** encaissée via
-fastCheckout.
+En contrepartie de la conception, de la mise en ligne, de l'hébergement et de la
+maintenance de la boutique ainsi que de la solution de paiement, le Marchand
+accepte que Beassisted perçoive une **commission de `[2] %`** sur le **montant
+total TTC de chaque transaction** encaissée via fastCheckout.
 
 Le taux applicable est celui indiqué au Marchand lors de la souscription. Il
 peut être consulté à tout moment auprès de Beassisted.
@@ -88,7 +93,8 @@ transactions antérieures restent dues.
 
 ## Note d'utilisation
 
-- **Remplacer `[X] %`** par le taux effectivement convenu (3 % par défaut).
+- **Remplacer `[2] %`** par le taux effectivement convenu (2 % par défaut,
+  modèle « boutique offerte »).
 - **Trancher l'article 6** : qui supporte les frais Stripe/PayPal (le plus
   courant : le Marchand).
 - **Faire valider** les articles 7 (TVA/facturation) et 9 (durée) par

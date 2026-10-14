@@ -31,9 +31,11 @@ return [
     // Relances de notification « payé » si le site d'un marchand est indisponible
     'webhook_max_attempts' => 5,
 
-    // Commission par défaut prélevée par Beassisted sur chaque paiement
+    // Commission prélevée par Beassisted sur chaque paiement.
+    // Modèle « boutique offerte » : la boutique est fournie gratuitement et la
+    // rémunération de Beassisted provient exclusivement de cette commission.
     'commission_type' => 'percent',   // 'percent' ou 'fixed'
-    'commission_value' => 3,          // 3 (%) ou 1.50 (€)
+    'commission_value' => 2,          // 2 (%) ou 1.50 (€)
 
     // Bases d'API — ne pas modifier en production (utiles pour les tests).
     'stripe_api_base' => 'https://api.stripe.com',

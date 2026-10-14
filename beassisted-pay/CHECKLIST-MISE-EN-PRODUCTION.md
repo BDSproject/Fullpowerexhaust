@@ -59,7 +59,7 @@ cp config.example.php config.local.php
 - [ ] `backend_url` = URL publique réelle.
 - [ ] `admin_token` (générer : `php -r 'echo bin2hex(random_bytes(24));'`).
 - [ ] `webhook_max_attempts` = 5.
-- [ ] `commission_type` / `commission_value` (ex. `percent` / `3`).
+- [ ] `commission_type` / `commission_value` (ex. `percent` / `2`).
 
 ---
 
