@@ -1,43 +1,42 @@
 <?php
 /**
- * Beassisted Pay — configuration du backend (Stripe Connect + PayPal)
+ * Beassisted Pay — configuration du backend (plateforme PayPal Commerce Platform)
  * ---------------------------------------------------------------------------
- * Ce fichier détient les identifiants de la PLATEFORME Beassisted. Il ne doit
- * JAMAIS être distribué ni versionné : il reste sur le serveur de Beassisted.
+ * Ce fichier détient les identifiants de la PLATEFORME Beassisted (partenaire
+ * PayPal). Il ne doit JAMAIS être distribué ni versionné : il reste sur le
+ * serveur de Beassisted.
  *
- * Copiez-le en `config.local.php` et renseignez vos valeurs. Les deux
- * processeurs fonctionnent en parallèle (redondance anti-blocage).
+ * Copiez-le en `config.local.php` et renseignez vos valeurs.
  */
 
 return [
-    // ── Stripe Connect (CB) ────────────────────────────────────────────────
-    'stripe_secret_key' => 'sk_live_xxxxxxxxxxxxxxxxxxxx',
-    'stripe_connect_client_id' => 'ca_xxxxxxxxxxxxxxxxxxxx',
-    'stripe_webhook_secret' => 'whsec_xxxxxxxxxxxx',   // Dashboard Stripe → Webhooks
-
-    // ── PayPal Commerce Platform ───────────────────────────────────────────
+    // Identifiants de la plateforme (partenaire PayPal) — Dashboard PayPal Developer
     // Nécessite d'être approuvé au programme « plateforme » de PayPal.
     'paypal_client_id' => 'AXxxxxxxxxxxxxxxxxxxxxxxxx',
     'paypal_client_secret' => 'ELxxxxxxxxxxxxxxxxxxxxxxxx',
-    'partner_id' => 'Pxxxxxxxxxxxxx',
-    'paypal_webhook_id' => '',                          // Dashboard PayPal → Webhooks
+    'partner_id' => 'Pxxxxxxxxxxxxx',          // ID partenaire (PayPal Partner)
 
     // URL publique de CE backend (ex. https://pay.beassistednow.com)
     'backend_url' => 'https://pay.beassistednow.com',
 
-    // Jeton d'administration (protège /admin/merchants et /admin/payments)
+    // ID du webhook PayPal (Dashboard → Webhooks). Requis pour vérifier les
+    // signatures PAYPAL-TRANSMISSION-*.
+    'webhook_id' => '',
+
+    // Jeton d'administration de la plateforme (protège /admin/merchants et
+    // /admin/payments). Choisissez une valeur longue et aléatoire.
     'admin_token' => 'change-me-xxxxxxxxxxxx',
 
-    // Relances de notification « payé » si le site d'un marchand est indisponible
+    // Nombre maximal de tentatives de relance d'une notification « payé »
+    // vers le module d'un marchand dont le site est momentanément indisponible.
     'webhook_max_attempts' => 5,
 
     // Commission par défaut prélevée par Beassisted sur chaque paiement
     'commission_type' => 'percent',   // 'percent' ou 'fixed'
     'commission_value' => 3,          // 3 (%) ou 1.50 (€)
 
-    // Bases d'API — ne pas modifier en production (utiles pour les tests).
-    'stripe_api_base' => 'https://api.stripe.com',
-    'stripe_oauth_base' => 'https://connect.stripe.com',
+    // Bases d'API PayPal — ne pas modifier en production.
+    // Utiles pour pointer vers un PayPal simulé lors des tests d'intégration.
     'paypal_api_base' => 'https://api-m.paypal.com',
     'paypal_oauth_base' => 'https://www.paypal.com',
 

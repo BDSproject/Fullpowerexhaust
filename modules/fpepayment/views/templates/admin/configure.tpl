@@ -1,75 +1,58 @@
-{* FPE Paiement — configuration (BO minimal, deux processeurs) *}
+{* FPE Paiement — configuration (BO minimal) *}
 <div class="panel">
   <div class="panel-heading">
-    <i class="icon-credit-card"></i> Paiement par carte ou PayPal
+    <i class="icon-credit-card"></i> Paiement par PayPal ou carte bancaire
   </div>
   <div class="panel-body">
 
-    {if $fpe.connected_stripe || $fpe.connected_paypal}
-      <div class="well">
+    {* ── Connexion PayPal ── *}
+    <div class="well">
+      {if $fpe.connected}
         <div class="row">
-          <div class="col-lg-8">
-            <p class="help-block" style="margin:0;">
-              <i class="icon-info-circle"></i>
-              Les moyens de paiement connectés ci-dessous sont actifs au checkout.
-              Si l'un des deux processeurs est bloqué, l'autre continue de fonctionner.
+          <div class="col-lg-7">
+            <p>
+              <span class="label label-success" style="font-size:0.9em;">
+                <i class="icon-check"></i> Connecté à PayPal
+              </span>
+              &nbsp; Compte marchand : <code>{$fpe.account|escape:'html':'UTF-8'}</code>
+            </p>
+            <p class="help-block" style="margin-bottom:0;">
+              <i class="icon-ok-circle"></i>
+              Le moyen de paiement « Payer par PayPal ou carte bancaire » est actif au checkout.
+              Les fonds sont versés directement sur votre compte PayPal ; les commandes sont
+              confirmées automatiquement.
             </p>
           </div>
-          <div class="col-lg-4 text-right">
+          <div class="col-lg-5 text-right">
             <form method="post">
               <button type="submit" name="submitFpeDisconnect" class="btn btn-danger">
-                <i class="icon-unlink"></i> Tout déconnecter
+                <i class="icon-unlink"></i> Déconnecter
               </button>
             </form>
           </div>
         </div>
-      </div>
-    {/if}
-
-    {* ── Stripe (CB) ── *}
-    <div class="well">
-      <div class="row">
-        <div class="col-lg-7">
-          <h4 style="margin-top:0;"><i class="icon-credit-card"></i> Carte bancaire (Stripe)</h4>
-          {if $fpe.connected_stripe}
-            <p>
-              <span class="label label-success"><i class="icon-check"></i> Connecté</span>
-              &nbsp; Compte : <code>{$fpe.stripe_account|escape:'html':'UTF-8'}</code>
-            </p>
-            <p class="help-block" style="margin:0;">Le paiement par carte bancaire est actif au checkout.</p>
-          {else}
-            <p>Connectez Stripe pour accepter la carte bancaire (CB).</p>
-            {if $fpe.connect_stripe_url}
-              <a href="{$fpe.connect_stripe_url|escape:'html':'UTF-8'}" class="btn btn-primary">
-                <i class="icon-external-link"></i> Se connecter à Stripe
-              </a>
-            {/if}
-          {/if}
-        </div>
-      </div>
-    </div>
-
-    {* ── PayPal ── *}
-    <div class="well">
-      <div class="row">
-        <div class="col-lg-7">
-          <h4 style="margin-top:0;"><i class="icon-paypal"></i> PayPal</h4>
-          {if $fpe.connected_paypal}
-            <p>
-              <span class="label label-success"><i class="icon-check"></i> Connecté</span>
-              &nbsp; Compte : <code>{$fpe.paypal_account|escape:'html':'UTF-8'}</code>
-            </p>
-            <p class="help-block" style="margin:0;">Les fonds sont versés directement sur votre compte PayPal.</p>
-          {else}
-            <p>Connectez PayPal pour recevoir les fonds directement sur votre compte PayPal.</p>
-            {if $fpe.connect_paypal_url}
-              <a href="{$fpe.connect_paypal_url|escape:'html':'UTF-8'}" class="btn btn-primary">
+      {else}
+        <div class="row">
+          <div class="col-lg-12">
+            <h4 style="margin-top:0;"><i class="icon-paypal"></i> Activer le paiement PayPal / carte</h4>
+            <p>Connectez la boutique à PayPal en un clic — aucune clé API à saisir.
+               Vous recevrez vos fonds directement sur votre compte PayPal, et vos clients
+               pourront payer par PayPal ou par carte bancaire.</p>
+            {if $fpe.connect_url}
+              <a href="{$fpe.connect_url|escape:'html':'UTF-8'}" class="btn btn-primary btn-lg">
                 <i class="icon-external-link"></i> Se connecter à PayPal
               </a>
+              <p class="help-block" style="margin-top:8px;">
+                Vous serez redirigé vers PayPal pour autoriser l'accès, puis ramené ici automatiquement.
+              </p>
+            {else}
+              <div class="alert alert-warning">
+                Renseignez d'abord l'adresse du backend Beassisted ci-dessous, puis enregistrez.
+              </div>
             {/if}
-          {/if}
+          </div>
         </div>
-      </div>
+      {/if}
     </div>
 
     <form method="post" class="form-horizontal">
