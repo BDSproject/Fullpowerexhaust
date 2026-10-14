@@ -22,11 +22,14 @@ use PrestaShop\PrestaShop\Core\Payment\PaymentOption;
 
 class FpePayment extends PaymentModule
 {
+    /** URL par défaut du backend Beassisted (remplaçable dans le BO). */
+    const DEFAULT_BACKEND_URL = 'https://pay.beassistednow.com';
+
     public function __construct()
     {
         $this->name = 'fpepayment';
         $this->tab = 'payments_gateways';
-        $this->version = '2.0.0';
+        $this->version = '2.1.0';
         $this->author = 'Beassisted';
         $this->need_instance = 0;
         $this->bootstrap = true;
@@ -45,7 +48,7 @@ class FpePayment extends PaymentModule
     {
         return parent::install()
             && $this->registerHook('paymentOptions')
-            && Configuration::updateValue('FPE_STRIPE_BACKEND_URL', '')
+            && Configuration::updateValue('FPE_STRIPE_BACKEND_URL', self::DEFAULT_BACKEND_URL)
             && Configuration::updateValue('FPE_STRIPE_MERCHANT_KEY', '')
             && Configuration::updateValue('FPE_STRIPE_ACCOUNT', '')
             && Configuration::updateValue('FPE_STRIPE_AWAITING_STATE', (int) Configuration::get('PS_OS_CHEQUE'));
@@ -104,6 +107,12 @@ class FpePayment extends PaymentModule
             $output .= $this->displayConfirmation($this->l('Stripe connecté : ') . $account);
         }
 
+        // Échec / annulation de l'onboarding Stripe
+        $error = (string) Tools::getValue('fpe_error', '');
+        if ($error !== '') {
+            $output .= $this->displayError($this->l('Connexion Stripe non aboutie : ') . $error);
+        }
+
         if (Tools::isSubmit('submitFpeDisconnect')) {
             Configuration::updateValue('FPE_STRIPE_MERCHANT_KEY', '');
             Configuration::updateValue('FPE_STRIPE_ACCOUNT', '');
@@ -146,7 +155,9 @@ class FpePayment extends PaymentModule
     /* --------------------------------------------------------------------- */
     public function getBackendUrl(): string
     {
-        return (string) Configuration::get('FPE_STRIPE_BACKEND_URL');
+        $url = (string) Configuration::get('FPE_STRIPE_BACKEND_URL');
+
+        return $url !== '' ? $url : self::DEFAULT_BACKEND_URL;
     }
 
     public function getMerchantKey(): string

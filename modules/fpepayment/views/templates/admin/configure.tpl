@@ -8,26 +8,48 @@
     {* ── Connexion Stripe ── *}
     <div class="well">
       {if $fpe.connected}
-        <p>
-          <span class="label label-success" style="font-size:0.9em;">
-            <i class="icon-check"></i> Connecté à Stripe
-          </span>
-          &nbsp; Compte : <code>{$fpe.account|escape:'html':'UTF-8'}</code>
-        </p>
-        <form method="post">
-          <button type="submit" name="submitFpeDisconnect" class="btn btn-danger">
-            <i class="icon-unlink"></i> Déconnecter
-          </button>
-        </form>
+        <div class="row">
+          <div class="col-lg-7">
+            <p>
+              <span class="label label-success" style="font-size:0.9em;">
+                <i class="icon-check"></i> Connecté à Stripe
+              </span>
+              &nbsp; Compte : <code>{$fpe.account|escape:'html':'UTF-8'}</code>
+            </p>
+            <p class="help-block" style="margin-bottom:0;">
+              <i class="icon-ok-circle"></i>
+              Le moyen de paiement « Payer par carte bancaire » est actif au checkout.
+              Les commandes sont encaissées et confirmées automatiquement.
+            </p>
+          </div>
+          <div class="col-lg-5 text-right">
+            <form method="post">
+              <button type="submit" name="submitFpeDisconnect" class="btn btn-danger">
+                <i class="icon-unlink"></i> Déconnecter
+              </button>
+            </form>
+          </div>
+        </div>
       {else}
-        <p>Connectez la boutique à Stripe en un clic — aucune clé à saisir.</p>
-        {if $fpe.connect_url}
-          <a href="{$fpe.connect_url|escape:'html':'UTF-8'}" class="btn btn-primary btn-lg">
-            <i class="icon-external-link"></i> Se connecter à Stripe
-          </a>
-        {else}
-          <div class="alert alert-warning">Renseignez d'abord l'adresse du backend Beassisted ci-dessous.</div>
-        {/if}
+        <div class="row">
+          <div class="col-lg-12">
+            <h4 style="margin-top:0;"><i class="icon-credit-card"></i> Activer le paiement par carte</h4>
+            <p>Connectez la boutique à Stripe en un clic — aucune clé API à saisir.
+               Stripe s'occupe de l'inscription et de la vérification du compte.</p>
+            {if $fpe.connect_url}
+              <a href="{$fpe.connect_url|escape:'html':'UTF-8'}" class="btn btn-primary btn-lg">
+                <i class="icon-external-link"></i> Se connecter à Stripe
+              </a>
+              <p class="help-block" style="margin-top:8px;">
+                Vous serez redirigé vers Stripe pour autoriser l'accès, puis ramené ici automatiquement.
+              </p>
+            {else}
+              <div class="alert alert-warning">
+                Renseignez d'abord l'adresse du backend Beassisted ci-dessous, puis enregistrez.
+              </div>
+            {/if}
+          </div>
+        </div>
       {/if}
     </div>
 
@@ -36,7 +58,7 @@
         <label class="control-label col-lg-3">Backend Beassisted</label>
         <div class="col-lg-9">
           <input type="text" name="FPE_STRIPE_BACKEND_URL" value="{$fpe.backend_url|escape:'html':'UTF-8'}" class="form-control fixed-width-xxl" placeholder="https://pay.beassistednow.com">
-          <p class="help-block">L'adresse du service de paiement (fournie par Beassisted).</p>
+          <p class="help-block">Adresse du service de paiement Beassisted (pré-remplie — ne modifiez que si Beassisted vous le demande).</p>
         </div>
       </div>
 

@@ -3,10 +3,11 @@
 # Test d'intégration Beassisted Pay — bout en bout avec un Stripe simulé.
 # Démarre un mock Stripe + le backend, puis vérifie :
 #   1. onboarding (start → callback) → création du marchand + clé API
-#   2. create-session → commission (3 %) + reversement au compte connecté
-#   3. retrieve-session → statut du paiement
-#   4. register-webhook → enregistrement de l'URL de notification
-#   5. webhook → signature vérifiée + relais signé vers le module
+#   2. onboarding annulé → retour BO + message d'erreur (pas de clé)
+#   3. create-session → commission (3 %) + reversement au compte connecté
+#   4. retrieve-session → statut du paiement
+#   5. register-webhook → enregistrement de l'URL de notification
+#   6. webhook → signature vérifiée + relais signé vers le module
 # ============================================================================
 set -u
 
@@ -85,6 +86,15 @@ MERCHANT_KEY=$(echo "$LOC2" | sed -n 's/.*[?&]fpe_merchant_key=\([a-f0-9]*\).*/\
 ACCT=$(echo "$LOC2" | sed -n 's/.*[?&]fpe_stripe_account=\(acct_[a-z0-9_]*\).*/\1/p')
 check "callback renvoie une clé marchand" "1" "$( [ -n "$MERCHANT_KEY" ] && echo 1 || echo 0 )"
 check "callback renvoie l'acct" "acct_marchand_123" "$ACCT"
+
+echo ""
+echo "═══ 2bis. Onboarding annulé : /onboarding/callback?error=… ═══"
+LOC3=$(curl -s -o /dev/null -w '%{redirect_url}' "http://127.0.0.1:$BACKEND_PORT/onboarding/start?return_url=https%3A%2F%2Fshop.test%2Fadmin%3Fconfigure%3Dfpepayment")
+STATE2=$(echo "$LOC3" | sed -n 's/.*[?&]state=\([a-f0-9]*\).*/\1/p')
+LOC_CANCEL=$(curl -s -o /dev/null -w '%{redirect_url}' "http://127.0.0.1:$BACKEND_PORT/onboarding/callback?error=access_denied&error_description=User%20denied%20access&state=$STATE2")
+check "annulation → retour vers le BO" "1" "$(echo "$LOC_CANCEL" | grep -c 'shop.test/admin')"
+check "annulation → message d'erreur relayé (fpe_error)" "1" "$(echo "$LOC_CANCEL" | grep -c 'fpe_error=')"
+check "annulation → aucune clé marchand émise" "0" "$(echo "$LOC_CANCEL" | grep -c 'fpe_merchant_key=')"
 
 echo ""
 echo "═══ 3. create-session (commission + reversement) ═══"

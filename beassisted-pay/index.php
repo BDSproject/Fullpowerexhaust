@@ -108,6 +108,14 @@ function jsonResponse(int $code, array $data): void
     exit;
 }
 
+/** Ajoute (ou remplace) des paramètres de requête à une URL. */
+function appendQuery(string $url, array $params): string
+{
+    $sep = str_contains($url, '?') ? '&' : '?';
+
+    return $url . $sep . http_build_query($params);
+}
+
 /** Calcule la commission de la plateforme en centimes. */
 function commissionCents(array $config, float $amountEur): int
 {
@@ -168,15 +176,32 @@ if ($method === 'GET' && $path === '/onboarding/start') {
  * ------------------------------------------------------------------------- */
 if ($method === 'GET' && $path === '/onboarding/callback') {
     $code = (string) ($_GET['code'] ?? '');
+    $error = (string) ($_GET['error'] ?? '');
+    $errorDesc = (string) ($_GET['error_description'] ?? '');
     $state = (string) ($_GET['state'] ?? '');
 
+    // On consomme l'état dans tous les cas (succès comme échec)
     $states = storageRead($storageDir, 'states');
     $pending = $states[$state] ?? null;
-    if ($pending === null || $code === '') {
-        jsonResponse(400, ['error' => 'État d\'onboarding inconnu ou code manquant.']);
-    }
     unset($states[$state]);
     storageWrite($storageDir, 'states', $states);
+
+    $returnUrl = is_array($pending) ? (string) ($pending['return_url'] ?? '') : '';
+
+    // Annulation / refus côté Stripe (l'utilisateur n'a pas validé l'accès) :
+    // on le ramène proprement vers son back-office avec un message clair.
+    if ($error !== '') {
+        $message = $errorDesc !== '' ? $errorDesc : $error;
+        if ($returnUrl !== '') {
+            header('Location: ' . appendQuery($returnUrl, ['fpe_error' => $message]));
+            exit;
+        }
+        jsonResponse(400, ['error' => $message]);
+    }
+
+    if ($returnUrl === '' || $code === '') {
+        jsonResponse(400, ['error' => 'État d\'onboarding inconnu ou code manquant.']);
+    }
 
     // Échange du code contre l'identifiant du compte connecté
     // (endpoint OAuth dédié : connect.stripe.com, PAS api.stripe.com)
@@ -220,10 +245,10 @@ if ($method === 'GET' && $path === '/onboarding/callback') {
     ];
     storageWrite($storageDir, 'merchants', $merchants);
 
-    $returnUrl = $pending['return_url'];
-    $sep = str_contains($returnUrl, '?') ? '&' : '?';
-    header('Location: ' . $returnUrl . $sep . 'fpe_merchant_key=' . urlencode($merchantKey)
-        . '&fpe_stripe_account=' . urlencode($stripeAccountId));
+    header('Location: ' . appendQuery($returnUrl, [
+        'fpe_merchant_key' => $merchantKey,
+        'fpe_stripe_account' => $stripeAccountId,
+    ]));
     exit;
 }
 
