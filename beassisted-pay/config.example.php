@@ -27,6 +27,10 @@ return [
     // /admin/payments). Choisissez une valeur longue et aléatoire.
     'admin_token' => 'change-me-xxxxxxxxxxxx',
 
+    // Nombre maximal de tentatives de relance d'une notification « payé »
+    // vers le module d'un marchand dont le site est momentanément indisponible.
+    'webhook_max_attempts' => 5,
+
     // Bases d'API Stripe — ne pas modifier en production.
     // Utiles pour pointer vers un Stripe simulé lors des tests d'intégration.
     'stripe_api_base' => 'https://api.stripe.com',

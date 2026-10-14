@@ -7,9 +7,10 @@
 #   3. create-session → commission (3 %) + reversement au compte connecté
 #   4. retrieve-session → statut du paiement
 #   5. register-webhook → enregistrement de l'URL de notification
-#   6. webhook → signature vérifiée + relais signé vers le module
-#   7. admin (/admin/merchants, /admin/payments) + registre des paiements
-#   8. /health → monitoring
+#   6. webhook → signature vérifiée + relais en échec (URL morte)
+#   7. /admin/retry-webhooks → relance et livraison de la notification
+#   8. admin (/admin/merchants, /admin/payments) + registre des paiements
+#   9. /health → monitoring
 # ============================================================================
 set -u
 
@@ -60,6 +61,7 @@ return [
     'backend_url' => 'http://127.0.0.1:$BACKEND_PORT',
     'webhook_secret' => 'whsec_test_mock',
     'admin_token' => 'admin-test-token',
+    'webhook_max_attempts' => 5,
     'commission_type' => 'percent',
     'commission_value' => 3,
     'storage_dir' => __DIR__ . '/data',
@@ -140,14 +142,14 @@ RS=$(curl -s "http://127.0.0.1:$BACKEND_PORT/retrieve-session?merchant_key=$MERC
 check "retrieve renvoie payment_status=paid" "paid" "$(echo "$RS" | php -r 'echo json_decode(file_get_contents("php://stdin"), true)["payment_status"] ?? "";')"
 
 echo ""
-echo "═══ 5. register-webhook ═══"
+echo "═══ 5. register-webhook (vers une URL morte pour tester la relance) ═══"
 RW=$(curl -s -X POST "http://127.0.0.1:$BACKEND_PORT/register-webhook" \
   -H 'Content-Type: application/json' \
-  -d "{\"merchant_key\":\"$MERCHANT_KEY\",\"webhook_url\":\"http://127.0.0.1:$MOCK_PORT/module-webhook\"}")
+  -d "{\"merchant_key\":\"$MERCHANT_KEY\",\"webhook_url\":\"http://127.0.0.1:9/dead\"}")
 check "register-webhook OK" "1" "$(echo "$RW" | php -r 'echo json_decode(file_get_contents("php://stdin"), true)["ok"] ?? "";')"
 
 echo ""
-echo "═══ 6. webhook (signature + relais) ═══"
+echo "═══ 6. webhook (signature + relais vers URL morte) ═══"
 # On signe comme Stripe le ferait (avec le whsec_ du backend)
 PAYLOAD='{"type":"checkout.session.completed","data":{"object":{"id":"cs_test_mock_123","payment_status":"paid","client_reference_id":"REF-TEST-1","metadata":{"merchant":"'"$MERCHANT_KEY"'"}}}}'
 TS=$(date +%s)
@@ -158,26 +160,42 @@ BAD=$(curl -s -o /dev/null -w '%{http_code}' -X POST "http://127.0.0.1:$BACKEND_
   -H "Stripe-Signature: t=$TS,v1=deadbeef" -d "$PAYLOAD")
 check "webhook rejette une mauvaise signature (400)" "400" "$BAD"
 
-# Bonne signature → 200 + relais
+# Bonne signature → 200 (le relais vers l'URL morte échoue, sans bloquer Stripe)
 GOOD=$(curl -s -o /dev/null -w '%{http_code}' -X POST "http://127.0.0.1:$BACKEND_PORT/webhook" \
   -H "Stripe-Signature: t=$TS,v1=$SIG" -d "$PAYLOAD")
 check "webhook accepte une bonne signature (200)" "200" "$GOOD"
 
-# Le module simulé a-t-il reçu la notification relayée ?
+echo ""
+echo "═══ 6bis. Admin : registre payé, relais en échec ═══"
+P2=$(curl -s -H "Authorization: Bearer admin-test-token" "http://127.0.0.1:$BACKEND_PORT/admin/payments")
+check "registre : 1 paiement payé" "1" "$(echo "$P2" | php -r '$j=json_decode(file_get_contents("php://stdin"),true); echo $j["summary"]["paid_count"] ?? "";')"
+check "registre : commission totale = 300 centimes" "300" "$(echo "$P2" | php -r '$j=json_decode(file_get_contents("php://stdin"),true); echo $j["summary"]["total_fee_cents"] ?? "";')"
+check "registre : relais échoué (URL morte)" "0" "$(echo "$P2" | php -r '$j=json_decode(file_get_contents("php://stdin"),true); $p=$j["payments"][0] ?? []; echo ($p["webhook_delivered"] ?? false) ? "1" : "0";')"
+check "registre : 1 tentative enregistrée" "1" "$(echo "$P2" | php -r '$j=json_decode(file_get_contents("php://stdin"),true); $p=$j["payments"][0] ?? []; echo $p["webhook_attempts"] ?? "";')"
+
+echo ""
+echo "═══ 6ter. Admin : relance des notifications (/admin/retry-webhooks) ═══"
+# Le marchand rétablit son URL → on ré-enregistre le webhook vers le mock
+RW2=$(curl -s -X POST "http://127.0.0.1:$BACKEND_PORT/register-webhook" \
+  -H 'Content-Type: application/json' \
+  -d "{\"merchant_key\":\"$MERCHANT_KEY\",\"webhook_url\":\"http://127.0.0.1:$MOCK_PORT/module-webhook\"}")
+check "ré-enregistrement webhook OK" "1" "$(echo "$RW2" | php -r 'echo json_decode(file_get_contents("php://stdin"), true)["ok"] ?? "";')"
+
+RT=$(curl -s -X POST -H "Authorization: Bearer admin-test-token" "http://127.0.0.1:$BACKEND_PORT/admin/retry-webhooks")
+check "relance : 1 notification retentée" "1" "$(echo "$RT" | php -r 'echo json_decode(file_get_contents("php://stdin"), true)["retried"] ?? "";')"
+
+# Le module simulé a-t-il finalement reçu la notification signée ?
 RELAY=$(php -r '
   $f = "'"$TESTS"'/module-webhook-received.json";
   if (!is_file($f)) { echo "0"; exit; }
   $d = json_decode(file_get_contents($f), true);
   echo ($d["signature"] !== "" ? "1" : "0");
 ')
-check "notification relayée au module (signée)" "1" "$RELAY"
+check "notification finalement livrée au module (signée)" "1" "$RELAY"
 
-echo ""
-echo "═══ 6bis. Admin : registre marqué payé + commission ═══"
-P2=$(curl -s -H "Authorization: Bearer admin-test-token" "http://127.0.0.1:$BACKEND_PORT/admin/payments")
-check "registre : 1 paiement payé" "1" "$(echo "$P2" | php -r '$j=json_decode(file_get_contents("php://stdin"),true); echo $j["summary"]["paid_count"] ?? "";')"
-check "registre : commission totale = 300 centimes" "300" "$(echo "$P2" | php -r '$j=json_decode(file_get_contents("php://stdin"),true); echo $j["summary"]["total_fee_cents"] ?? "";')"
-check "registre : relais webhook livré (200)" "1" "$(echo "$P2" | php -r '$j=json_decode(file_get_contents("php://stdin"),true); $p=$j["payments"][0] ?? []; echo ($p["webhook_delivered"] ?? false) ? "1" : "0";')"
+P3=$(curl -s -H "Authorization: Bearer admin-test-token" "http://127.0.0.1:$BACKEND_PORT/admin/payments")
+check "registre : relais désormais livré" "1" "$(echo "$P3" | php -r '$j=json_decode(file_get_contents("php://stdin"),true); $p=$j["payments"][0] ?? []; echo ($p["webhook_delivered"] ?? false) ? "1" : "0";')"
+check "registre : 2 tentatives au total" "2" "$(echo "$P3" | php -r '$j=json_decode(file_get_contents("php://stdin"),true); $p=$j["payments"][0] ?? []; echo $p["webhook_attempts"] ?? "";')"
 
 echo ""
 echo "═══ 7. Health ═══"

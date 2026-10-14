@@ -48,6 +48,7 @@ Stripe héberge le paiement → webhook → backend → notification signée →
    - `backend_url` (URL publique de `beassisted-pay/`)
    - `webhook_secret` (`whsec_…`)
    - `admin_token` (jeton protégeant `/admin/merchants` et `/admin/payments`)
+   - `webhook_max_attempts` (relances de notification en cas de site marchand indisponible)
    - `commission_type` / `commission_value` (la marge de Beassisted)
 3. Héberger `beassisted-pay/` sur un serveur PHP (8.0+) accessible en HTTPS,
    dossier `data/` en écriture.
@@ -77,6 +78,7 @@ Stripe héberge le paiement → webhook → backend → notification signée →
 | `GET /health` | Monitoring (nombre de marchands / paiements) |
 | `GET /admin/merchants` | Liste des marchands (Bearer `admin_token`) |
 | `GET /admin/payments` | Registre des paiements + commissions (Bearer `admin_token`) |
+| `POST /admin/retry-webhooks` | Relance les notifications « payé » non livrées |
 
 ## Registre des paiements
 
@@ -85,8 +87,11 @@ Stripe héberge le paiement → webhook → backend → notification signée →
 prélevée** et statut (`pending`). Le webhook Stripe fait passer le statut à
 `paid` (`checkout.session.completed`) ou `failed` (`expired` /
 `async_payment_failed`). Chaque relais vers le module est tracé
-(`webhook_delivered`, code HTTP, erreur éventuelle). `/admin/payments` agrège
-le nombre de paiements et le **total des commissions** perçues par Beassisted.
+(`webhook_delivered`, code HTTP, erreur éventuelle, nombre de tentatives).
+Si le site d'un marchand est momentanément indisponible, la notification est
+rejouée automatiquement (jusqu'à `webhook_max_attempts`) et manuellement via
+`POST /admin/retry-webhooks`. `/admin/payments` agrège le nombre de paiements
+et le **total des commissions** perçues par Beassisted.
 
 ## Limites
 

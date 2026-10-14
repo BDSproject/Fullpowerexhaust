@@ -17,6 +17,7 @@
  *   GET  /health                            → monitoring (marchands, paiements)
  *   GET  /admin/merchants                   → liste des marchands (auth plateforme)
  *   GET  /admin/payments                    → registre des paiements + commissions
+ *   POST /admin/retry-webhooks              → relance les notifications non livrées
  *
  * Sécurité :
  *   - la clé secrète de plateforme ne quitte jamais ce serveur ;
@@ -181,6 +182,98 @@ function paymentsUpsert(string $storageDir, string $sessionId, array $record): v
 
         return $payments;
     });
+}
+
+/**
+ * Relance une notification signée vers le module du marchand.
+ * Retourne le résultat (livré ou non + code HTTP + erreur).
+ */
+function relayToMerchant(array $merchant, array $session, string $merchantKey): array
+{
+    $body = json_encode([
+        'session_id' => $session['id'] ?? '',
+        'client_reference_id' => $session['client_reference_id'] ?? '',
+        'payment_status' => $session['payment_status'] ?? '',
+    ]);
+    $sig = hash_hmac('sha256', $body, $merchantKey);
+
+    $ch = curl_init($merchant['webhook_url']);
+    curl_setopt_array($ch, [
+        CURLOPT_POST => true,
+        CURLOPT_POSTFIELDS => $body,
+        CURLOPT_HTTPHEADER => ['Content-Type: application/json', 'X-Beassisted-Signature: ' . $sig],
+        CURLOPT_RETURNTRANSFER => true,
+        CURLOPT_TIMEOUT => 10,
+    ]);
+    curl_exec($ch);
+    $code = (int) curl_getinfo($ch, CURLINFO_HTTP_CODE);
+    $err = (string) curl_error($ch);
+
+    return [
+        'delivered' => $code >= 200 && $code < 300,
+        'http_code' => $code,
+        'error' => $err !== '' ? $err : null,
+    ];
+}
+
+/**
+ * Réessaie les notifications « payé » non encore livrées au module.
+ * Retourne le nombre de tentatives effectuées. (Appelé opportunistiquement à
+ * chaque webhook Stripe, ou manuellement via /admin/retry-webhooks.)
+ */
+function retryPendingDeliveries(string $storageDir, array $config): int
+{
+    $max = (int) ($config['webhook_max_attempts'] ?? 5);
+    $payments = storageRead($storageDir, 'payments');
+    $merchants = storageRead($storageDir, 'merchants');
+    $retried = 0;
+
+    foreach ($payments as $sessionId => $p) {
+        if (($p['status'] ?? '') !== 'paid') {
+            continue;
+        }
+        if (($p['webhook_delivered'] ?? false)) {
+            continue;
+        }
+        if ((int) ($p['webhook_attempts'] ?? 0) >= $max) {
+            continue;
+        }
+
+        $account = (string) ($p['stripe_account'] ?? '');
+        $merchantKey = null;
+        $merchant = null;
+        foreach ($merchants as $k => $m) {
+            if (($m['stripe_account_id'] ?? '') === $account) {
+                $merchantKey = $k;
+                $merchant = $m;
+                break;
+            }
+        }
+        if ($merchant === null || empty($merchant['webhook_url'])) {
+            paymentsUpsert($storageDir, $sessionId, [
+                'webhook_delivered' => false,
+                'webhook_error' => 'Marchand inconnu ou webhook non enregistré',
+            ]);
+            continue;
+        }
+
+        $session = [
+            'id' => $sessionId,
+            'client_reference_id' => $p['order_ref'] ?? '',
+            'payment_status' => 'paid',
+        ];
+        $result = relayToMerchant($merchant, $session, $merchantKey);
+
+        paymentsUpsert($storageDir, $sessionId, [
+            'webhook_delivered' => $result['delivered'],
+            'webhook_http_code' => $result['http_code'],
+            'webhook_error' => $result['error'],
+            'webhook_attempts' => ((int) ($p['webhook_attempts'] ?? 0)) + 1,
+        ]);
+        $retried++;
+    }
+
+    return $retried;
 }
 
 /** Calcule la commission de la plateforme en centimes. */
@@ -375,6 +468,7 @@ if ($method === 'POST' && $path === '/create-session') {
         'fee_cents' => $fee,
         'currency' => $currency,
         'status' => 'pending',
+        'webhook_attempts' => 0,
         'created_at' => time(),
     ]);
 
@@ -455,6 +549,9 @@ if ($method === 'POST' && $path === '/webhook') {
         jsonResponse(400, ['error' => 'Signature invalide.']);
     }
 
+    // Réessaie opportunistiquement les notifications « payé » non livrées.
+    retryPendingDeliveries($storageDir, $config);
+
     $event = json_decode($payload, true);
     $type = (string) ($event['type'] ?? '');
     $session = $event['data']['object'] ?? [];
@@ -479,29 +576,13 @@ if ($method === 'POST' && $path === '/webhook') {
     // Le module ne peut pas vérifier la signature Stripe (clé plateforme) :
     // on lui transfère une notification signée avec SA clé marchand.
     if ($merchant !== null && !empty($merchant['webhook_url'])) {
-        $body = json_encode([
-            'session_id' => $session['id'] ?? '',
-            'client_reference_id' => $session['client_reference_id'] ?? '',
-            'payment_status' => $session['payment_status'] ?? '',
-        ]);
-        $sig = hash_hmac('sha256', $body, $merchantKey);
-        $ch = curl_init($merchant['webhook_url']);
-        curl_setopt_array($ch, [
-            CURLOPT_POST => true,
-            CURLOPT_POSTFIELDS => $body,
-            CURLOPT_HTTPHEADER => ['Content-Type: application/json', 'X-Beassisted-Signature: ' . $sig],
-            CURLOPT_RETURNTRANSFER => true,
-            CURLOPT_TIMEOUT => 10,
-        ]);
-        curl_exec($ch);
-        $relayCode = (int) curl_getinfo($ch, CURLINFO_HTTP_CODE);
-        $relayErr = (string) curl_error($ch);
+        $result = relayToMerchant($merchant, $session, $merchantKey);
 
-        // Traçabilité du relais (visibilité dans /admin/payments)
         paymentsUpsert($storageDir, $sessionId, [
-            'webhook_delivered' => $relayCode >= 200 && $relayCode < 300,
-            'webhook_http_code' => $relayCode,
-            'webhook_error' => $relayErr !== '' ? $relayErr : null,
+            'webhook_delivered' => $result['delivered'],
+            'webhook_http_code' => $result['http_code'],
+            'webhook_error' => $result['error'],
+            'webhook_attempts' => 1,
         ]);
     } else {
         // Marchand introuvable ou URL non déclarée : on trace quand même l'incident.
@@ -577,6 +658,20 @@ if ($method === 'GET' && $path === '/admin/payments') {
             'total_amount_eur' => $summary['total_amount_cents'] / 100,
         ],
     ]);
+}
+
+/* ---------------------------------------------------------------------------
+ * POST /admin/retry-webhooks  (relance les notifications « payé » non livrées)
+ * ────────────────────────────────────────────────────────────────────────────
+ * À déclencher manuellement ou par cron pour rattraper un site marchand
+ * momentanément indisponible.
+ * ------------------------------------------------------------------------- */
+if ($method === 'POST' && $path === '/admin/retry-webhooks') {
+    if (!isAdminAuthorized($config)) {
+        jsonResponse(401, ['error' => 'Non autorisé.']);
+    }
+
+    jsonResponse(200, ['retried' => retryPendingDeliveries($storageDir, $config)]);
 }
 
 jsonResponse(404, ['error' => 'Endpoint inconnu.']);

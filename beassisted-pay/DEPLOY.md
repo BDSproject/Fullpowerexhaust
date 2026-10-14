@@ -63,6 +63,7 @@ Renseignez :
 | `backend_url` | `https://pay.beassistednow.com` (URL publique) |
 | `webhook_secret` | `whsec_…` (créée à l'étape 4) |
 | `admin_token` | une valeur longue et aléatoire |
+| `webhook_max_attempts` | `5` (relances de notification si site marchand indisponible) |
 | `commission_type` / `commission_value` | `percent` / `3` (3 %) par exemple |
 
 Générez `admin_token` :
@@ -140,6 +141,11 @@ bash beassisted-pay/tests/run-integration.sh
 - **Commission** : la plateforme est *merchant of record* ; Beassisted encaisse
   puis reverse le solde au compte connecté du marchand. Valider la facturation
   avec un comptable.
+- **Relance des notifications** : si le site d'un marchand est indisponible au
+  moment du webhook Stripe, la notification « payé » est conservée et rejouée
+  (jusqu'à `webhook_max_attempts`) — automatiquement à chaque webhook suivant,
+  ou manuellement / par cron :
+  `curl -X POST -H "Authorization: Bearer $ADMIN_TOKEN" https://pay.beassistednow.com/admin/retry-webhooks`.
 - **Devise** : EUR uniquement.
 - **Échelle** : le stockage JSON (`merchants.json` / `payments.json`) convient
   au démarrage ; migrer vers SQL avant un fort volume.
