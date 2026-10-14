@@ -138,10 +138,23 @@ function isAdminAuthorized(array $config): bool
 function commissionCents(array $config, float $amountEur): int
 {
     $type = (string) ($config['commission_type'] ?? 'percent');
-    $value = (float) ($config['commission_value'] ?? 0);
     $totalCents = (int) round($amountEur * 100);
 
-    $fee = $type === 'fixed' ? (int) round($value * 100) : (int) round($amountEur * $value);
+    if ($type === 'fixed') {
+        // Montant fixe en euros
+        $value = (float) ($config['commission_value'] ?? 0);
+        $fee = (int) round($value * 100);
+    } elseif ($type === 'percent_fixed') {
+        // Pourcentage + montant fixe (ex. 1,5 % + 0,25 €) sur le montant TTC
+        $percent = (float) ($config['commission_value'] ?? 0);
+        $fixedEur = (float) ($config['commission_fixed_value'] ?? 0);
+        $fee = (int) round($amountEur * $percent + $fixedEur * 100);
+    } else {
+        // Pourcentage seul
+        $value = (float) ($config['commission_value'] ?? 0);
+        $fee = (int) round($amountEur * $value);
+    }
+
     if ($fee < 0) {
         $fee = 0;
     }

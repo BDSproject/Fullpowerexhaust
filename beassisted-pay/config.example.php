@@ -34,8 +34,10 @@ return [
     // Commission prélevée par Beassisted sur chaque paiement.
     // Modèle « boutique offerte » : la boutique est fournie gratuitement et la
     // rémunération de Beassisted provient exclusivement de cette commission.
-    'commission_type' => 'percent',   // 'percent' ou 'fixed'
-    'commission_value' => 2,          // 2 (%) ou 1.50 (€)
+    // Calculée sur le montant TTC total de la transaction.
+    'commission_type' => 'percent_fixed',  // 'percent' | 'fixed' | 'percent_fixed'
+    'commission_value' => 1.5,             // 1,5 (%) — pourcentage (ou montant € si 'fixed')
+    'commission_fixed_value' => 0.25,      // 0,25 € — part fixe par transaction (si 'percent_fixed')
 
     // Bases d'API — ne pas modifier en production (utiles pour les tests).
     'stripe_api_base' => 'https://api.stripe.com',

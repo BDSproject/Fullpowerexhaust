@@ -60,7 +60,7 @@ Renseignez les **deux** blocs :
 | `backend_url` | `https://pay.beassistednow.com` |
 | `admin_token` | valeur longue et aléatoire |
 | `webhook_max_attempts` | `5` |
-| `commission_type` / `commission_value` | `percent` / `2` |
+| `commission_type` / `commission_value` / `commission_fixed_value` | `percent_fixed` / `1.5` / `0.25` (1,5 % + 0,25 € sur le TTC) |
 
 ```bash
 php -r 'echo bin2hex(random_bytes(24)), PHP_EOL;'   # génère admin_token
