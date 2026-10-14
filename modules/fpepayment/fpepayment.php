@@ -115,7 +115,7 @@ class FpePayment extends PaymentModule
         if ($key !== '' && $stripeAccount !== '') {
             Configuration::updateValue('FPE_PAY_MERCHANT_KEY', $key);
             Configuration::updateValue('FPE_PAY_STRIPE_ACCOUNT', $stripeAccount);
-            $this->registerWebhook();
+            $this->registerWebhookAndStoreStatus();
             $output .= $this->displayConfirmation($this->l('Stripe connecté : ') . $stripeAccount);
         }
 
@@ -124,14 +124,14 @@ class FpePayment extends PaymentModule
         if ($key !== '' && $paypalAccount !== '') {
             Configuration::updateValue('FPE_PAY_MERCHANT_KEY', $key);
             Configuration::updateValue('FPE_PAY_PAYPAL_ACCOUNT', $paypalAccount);
-            $this->registerWebhook();
+            $this->registerWebhookAndStoreStatus();
             $output .= $this->displayConfirmation($this->l('PayPal connecté : ') . $paypalAccount);
         }
 
         // Échec / annulation d'un onboarding
         $error = (string) Tools::getValue('fpe_error', '');
         if ($error !== '') {
-            $output .= $this->displayError($this->l('Connexion non aboutie : ') . $error);
+            $output .= $this->displayError($this->l('Connexion non aboutie : ') . $error . ' — vous pouvez réessayer.');
         }
 
         if (Tools::isSubmit('submitFpeDisconnectStripe')) {
@@ -148,9 +148,14 @@ class FpePayment extends PaymentModule
             Configuration::updateValue('FPE_PAY_BACKEND_URL', rtrim((string) Tools::getValue('FPE_PAY_BACKEND_URL'), '/'));
             Configuration::updateValue('FPE_PAY_AWAITING_STATE', (int) Tools::getValue('FPE_PAY_AWAITING_STATE'));
             if ($this->getMerchantKey() !== '') {
-                $this->registerWebhook();
+                $this->registerWebhookAndStoreStatus();
             }
             $output .= $this->displayConfirmation($this->l('Paramètres enregistrés.'));
+        }
+
+        // Diagnostic de connexion : vérifie l'état côté backend + ré-enregistre le webhook si besoin
+        if (Tools::isSubmit('submitFpeVerify')) {
+            $output .= $this->runConnectionCheck();
         }
 
         $backendUrl = $this->getBackendUrl();
@@ -172,6 +177,7 @@ class FpePayment extends PaymentModule
                 'paypal_account' => $this->getPayPalAccountId(),
                 'connect_stripe_url' => $connectStripeUrl,
                 'connect_paypal_url' => $connectPayPalUrl,
+                'webhook_ok' => Configuration::get('FPE_PAY_WEBHOOK_OK') === '1',
                 'awaiting_state' => (int) Configuration::get('FPE_PAY_AWAITING_STATE'),
                 'order_states' => OrderState::getOrderStates((int) $this->context->language->id),
             ],
@@ -296,13 +302,74 @@ class FpePayment extends PaymentModule
 
     /**
      * Déclare l'URL du webhook du module au backend.
+     * Retourne true si l'enregistrement a réussi.
      */
-    public function registerWebhook(): void
+    public function registerWebhook(): bool
     {
-        $this->backendRequest('POST', '/register-webhook', [
+        $result = $this->backendRequest('POST', '/register-webhook', [
             'merchant_key' => $this->getMerchantKey(),
             'webhook_url' => $this->context->link->getModuleLink($this->name, 'webhook', [], true),
         ]);
+
+        return isset($result['ok']) && $result['ok'] === true;
+    }
+
+    /**
+     * Interroge le backend sur l'état de la connexion du marchand.
+     */
+    public function getConnectionStatus(): array
+    {
+        return $this->backendRequest('GET', '/connection-status?' . http_build_query([
+            'merchant_key' => $this->getMerchantKey(),
+        ]));
+    }
+
+    /**
+     * Enregistre le webhook et mémorise le résultat (pour l'afficher dans le BO).
+     */
+    private function registerWebhookAndStoreStatus(): void
+    {
+        $ok = $this->registerWebhook();
+        Configuration::updateValue('FPE_PAY_WEBHOOK_OK', $ok ? '1' : '0');
+    }
+
+    /**
+     * Diagnostic complet de la connexion : état côté backend + webhook.
+     * Ré-enregistre le webhook si nécessaire. Retourne le HTML de résultat.
+     */
+    private function runConnectionCheck(): string
+    {
+        if ($this->getMerchantKey() === '') {
+            return $this->displayWarning($this->l('Connectez d\'abord Stripe ou PayPal.'));
+        }
+
+        $status = $this->getConnectionStatus();
+        if (isset($status['error'])) {
+            return $this->displayError($this->l('Backend inaccessible : ') . $status['error']);
+        }
+        if (empty($status['merchant_found'])) {
+            return $this->displayError($this->l('Compte marchand introuvable côté plateforme. Déconnectez puis reconnectez.'));
+        }
+
+        // Ré-enregistre le webhook s'il manque
+        if (empty($status['webhook_url'])) {
+            $this->registerWebhookAndStoreStatus();
+            $status = $this->getConnectionStatus();
+        }
+
+        $webhookOk = !empty($status['webhook_url']);
+        Configuration::updateValue('FPE_PAY_WEBHOOK_OK', $webhookOk ? '1' : '0');
+
+        $details = [];
+        $details[] = $status['stripe_connected'] ? $this->l('carte bancaire (Stripe) : connectée') : $this->l('carte bancaire (Stripe) : non connectée');
+        $details[] = $status['paypal_connected'] ? $this->l('PayPal : connecté') : $this->l('PayPal : non connecté');
+        $details[] = $webhookOk ? $this->l('webhook : enregistré') : $this->l('webhook : manquant');
+
+        $message = $this->l('Diagnostic : ') . implode(' · ', $details);
+
+        return $webhookOk
+            ? $this->displayConfirmation($this->l('Tout est opérationnel. ') . $message)
+            : $this->displayError($this->l('Connexion incomplète. ') . $message);
     }
 
     /**

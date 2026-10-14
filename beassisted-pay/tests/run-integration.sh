@@ -120,6 +120,13 @@ check "admin/merchants : stripe_account_id listé" "acct_marchand_123" "$(echo "
 check "admin/merchants : paypal_merchant_id listé" "MOCKMERCHANT123" "$(echo "$MBODY" | php -r '$j=json_decode(file_get_contents("php://stdin"),true); echo $j["merchants"][0]["paypal_merchant_id"] ?? "";')"
 
 echo ""
+echo "═══ 3bis. connection-status (diagnostic) ═══"
+CS=$(curl -s "http://127.0.0.1:$BACKEND_PORT/connection-status?merchant_key=$MK")
+check "connection-status : marchand trouvé" "1" "$(echo "$CS" | php -r '$j=json_decode(file_get_contents("php://stdin"),true); echo ($j["merchant_found"] ?? false) ? "1" : "0";')"
+check "connection-status : stripe connecté" "1" "$(echo "$CS" | php -r '$j=json_decode(file_get_contents("php://stdin"),true); echo ($j["stripe_connected"] ?? false) ? "1" : "0";')"
+check "connection-status : paypal connecté" "1" "$(echo "$CS" | php -r '$j=json_decode(file_get_contents("php://stdin"),true); echo ($j["paypal_connected"] ?? false) ? "1" : "0";')"
+
+echo ""
 echo "═══ 4. create-payment — Stripe (CB) ═══"
 RESP=$(curl -s -X POST "http://127.0.0.1:$BACKEND_PORT/create-payment" \
   -H 'Content-Type: application/json' \

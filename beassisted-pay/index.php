@@ -943,6 +943,27 @@ if ($method === 'POST' && $path === '/register-webhook') {
 }
 
 /* ---------------------------------------------------------------------------
+ * GET /connection-status?merchant_key=…
+ * Renvoie l'état de la connexion du marchand (comptes + webhook enregistré),
+ * pour que le module puisse vérifier que tout est opérationnel.
+ * ------------------------------------------------------------------------- */
+if ($method === 'GET' && $path === '/connection-status') {
+    $merchantKey = (string) ($_GET['merchant_key'] ?? '');
+    $merchants = storageRead($storageDir, 'merchants');
+    $merchant = $merchants[$merchantKey] ?? null;
+    if ($merchant === null) {
+        jsonResponse(200, ['merchant_found' => false]);
+    }
+
+    jsonResponse(200, [
+        'merchant_found' => true,
+        'stripe_connected' => !empty($merchant['stripe_account_id']),
+        'paypal_connected' => !empty($merchant['paypal_merchant_id']),
+        'webhook_url' => (string) ($merchant['webhook_url'] ?? ''),
+    ]);
+}
+
+/* ---------------------------------------------------------------------------
  * POST /webhook/stripe
  * ------------------------------------------------------------------------- */
 if ($method === 'POST' && $path === '/webhook/stripe') {

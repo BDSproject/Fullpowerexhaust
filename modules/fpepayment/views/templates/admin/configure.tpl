@@ -13,6 +13,33 @@
       </p>
     </div>
 
+    {if $fpe.connected_stripe || $fpe.connected_paypal}
+      <div class="well">
+        <div class="row">
+          <div class="col-lg-8">
+            {if $fpe.webhook_ok}
+              <span class="label label-success"><i class="icon-check"></i> Webhook enregistré</span>
+              <span class="help-block" style="display:inline-block; margin-left:8px; margin-bottom:0;">
+                Vos commandes sont confirmées automatiquement après paiement.
+              </span>
+            {else}
+              <span class="label label-warning"><i class="icon-warning-sign"></i> Webhook à vérifier</span>
+              <span class="help-block" style="display:inline-block; margin-left:8px; margin-bottom:0;">
+                Cliquez sur « Vérifier la connexion » pour finaliser.
+              </span>
+            {/if}
+          </div>
+          <div class="col-lg-4 text-right">
+            <form method="post" style="display:inline;">
+              <button type="submit" name="submitFpeVerify" class="btn btn-default btn-sm">
+                <i class="icon-refresh"></i> Vérifier la connexion
+              </button>
+            </form>
+          </div>
+        </div>
+      </div>
+    {/if}
+
     {* ── Carte bancaire (Stripe) ── *}
     <div class="well">
       <div class="row">

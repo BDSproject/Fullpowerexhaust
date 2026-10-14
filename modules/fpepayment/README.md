@@ -65,6 +65,7 @@ d'accepter les paiements.
 | `GET /retrieve-payment` | Statut d'un paiement |
 | `POST /capture-payment` | Capture un ordre PayPal approuvé |
 | `POST /register-webhook` | Le module déclare son URL de notification |
+| `GET /connection-status` | Diagnostic : comptes connectés + webhook enregistré |
 | `POST /webhook/stripe` | Événements Stripe |
 | `POST /webhook/paypal` | Événements PayPal |
 | `GET /health` | Monitoring |
