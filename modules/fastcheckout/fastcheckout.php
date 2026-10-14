@@ -40,7 +40,7 @@ class FastCheckout extends PaymentModule
 
         $this->displayName = 'fastCheckout';
         $this->description = 'Module de paiement ultra-léger, sans friction pour vos clients. CB (Stripe) et PayPal en un clic, aucune configuration technique.';
-        $this->ps_versions_compliancy = ['min' => '1.7.0.0', 'max' => '9.99.99'];
+        $this->ps_versions_compliancy = ['min' => '8.0.0', 'max' => '9.99.99'];
         $this->confirmUninstall = $this->l('Désinstaller le module de paiement ?');
     }
 
