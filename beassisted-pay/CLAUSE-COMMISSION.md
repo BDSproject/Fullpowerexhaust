@@ -23,14 +23,10 @@ la commission définie à l'article 2.
 
 En contrepartie de la conception, de la mise en ligne, de l'hébergement et de la
 maintenance de la boutique ainsi que de la solution de paiement, le Marchand
-accepte que Beassisted perçoive une commission composée :
-- d'un **pourcentage de `[1,5] %`**, et
-- d'une **part fixe de `[0,25] €` par transaction**,
+accepte que Beassisted perçoive une **commission fixe de `[0,30] € par
+transaction`**, quel que soit le montant total TTC encaissé via fastCheckout.
 
-le tout calculé sur le **montant total TTC de chaque transaction** encaissée via
-fastCheckout.
-
-Le barème applicable est celui indiqué au Marchand lors de la souscription. Il
+Le montant applicable est celui indiqué au Marchand lors de la souscription. Il
 peut être consulté à tout moment auprès de Beassisted.
 
 ## 3. Prélèvement automatique et reversement
@@ -97,9 +93,8 @@ transactions antérieures restent dues.
 
 ## Note d'utilisation
 
-- **Remplacer `[1,5] %` et `[0,25] €`** par le barème effectivement convenu
-  (1,5 % + 0,25 € par défaut, modèle « boutique offerte »). La commission est
-  calculée sur le **montant TTC total**.
+- **Remplacer `[0,30] €`** par le montant effectivement convenu (0,30 € fixe par
+  transaction par défaut, modèle « boutique offerte »).
 - **Trancher l'article 6** : qui supporte les frais Stripe/PayPal (le plus
   courant : le Marchand).
 - **Faire valider** les articles 7 (TVA/facturation) et 9 (durée) par

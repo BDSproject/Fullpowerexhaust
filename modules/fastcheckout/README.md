@@ -41,7 +41,7 @@ d'accepter les paiements.
    `paypal_client_id`, `paypal_client_secret`, `paypal_webhook_id`.
 3. Copier `beassisted-pay/config.example.php` → `config.local.php` et renseigner
    les deux blocs + `backend_url`, `admin_token`, `webhook_max_attempts`,
-   `commission_type` / `commission_value` / `commission_fixed_value`.
+   `commission_type` / `commission_value`.
 4. Héberger `beassisted-pay/` sur un serveur PHP (8.0+) HTTPS, dossier `data/` en écriture.
 5. Créer les webhooks :
    - Stripe → `{backend_url}/webhook/stripe` (événement `checkout.session.completed`).

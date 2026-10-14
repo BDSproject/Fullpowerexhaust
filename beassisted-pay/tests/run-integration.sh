@@ -69,9 +69,8 @@ return [
     'backend_url' => 'http://127.0.0.1:$BACKEND_PORT',
     'admin_token' => 'admin-test-token',
     'webhook_max_attempts' => 5,
-    'commission_type' => 'percent_fixed',
-    'commission_value' => 1.5,
-    'commission_fixed_value' => 0.25,
+    'commission_type' => 'fixed',
+    'commission_value' => 0.30,
     'storage_dir' => __DIR__ . '/data',
     'stripe_api_base' => 'http://127.0.0.1:$STRIPE_PORT',
     'stripe_oauth_base' => 'http://127.0.0.1:$STRIPE_PORT',
@@ -144,7 +143,7 @@ SDEST=$(php -r '
   foreach ($d as $r) { if ($r["method"] === "POST" && $r["uri"] === "/v1/checkout/sessions") {
     echo $r["body"]["payment_intent_data"]["transfer_data"]["destination"] ?? ""; break; } }
 ')
-check "stripe commission = 175 centimes (1,5 % + 0,25 €)" "175" "$SFEE"
+check "stripe commission = 30 centimes (0,30 € fixe)" "30" "$SFEE"
 check "stripe reversement → acct marchand" "acct_marchand_123" "$SDEST"
 
 echo ""
@@ -177,7 +176,7 @@ PPAYEE=$(php -r '
   foreach ($d as $r) { if ($r["method"] === "POST" && $r["uri"] === "/v2/checkout/orders") {
     echo $r["body"]["purchase_units"][0]["payee"]["merchant_id"] ?? ""; break; } }
 ')
-check "paypal commission = 1.75 €" "1.75" "$PFEE"
+check "paypal commission = 0.30 €" "0.30" "$PFEE"
 check "paypal bénéficiaire = compte du marchand" "MOCKMERCHANT123" "$PPAYEE"
 
 echo ""
@@ -236,7 +235,7 @@ echo ""
 echo "═══ 9. Admin : 2 payés, relais en échec ═══"
 P2=$(curl -s -H "Authorization: Bearer admin-test-token" "http://127.0.0.1:$BACKEND_PORT/admin/payments")
 check "registre : 2 paiements payés" "2" "$(echo "$P2" | php -r '$j=json_decode(file_get_contents("php://stdin"),true); echo $j["summary"]["paid_count"] ?? "";')"
-check "registre : commission totale = 350 centimes" "350" "$(echo "$P2" | php -r '$j=json_decode(file_get_contents("php://stdin"),true); echo $j["summary"]["total_fee_cents"] ?? "";')"
+check "registre : commission totale = 60 centimes" "60" "$(echo "$P2" | php -r '$j=json_decode(file_get_contents("php://stdin"),true); echo $j["summary"]["total_fee_cents"] ?? "";')"
 check "registre : relais échoués (URL morte)" "0" "$(echo "$P2" | php -r '$j=json_decode(file_get_contents("php://stdin"),true); $p=$j["payments"][0] ?? []; echo ($p["webhook_delivered"] ?? false) ? "1" : "0";')"
 
 echo ""
