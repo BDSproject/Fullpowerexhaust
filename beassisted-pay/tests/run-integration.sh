@@ -8,6 +8,8 @@
 #   4. retrieve-session → statut du paiement
 #   5. register-webhook → enregistrement de l'URL de notification
 #   6. webhook → signature vérifiée + relais signé vers le module
+#   7. admin (/admin/merchants, /admin/payments) + registre des paiements
+#   8. /health → monitoring
 # ============================================================================
 set -u
 
@@ -57,6 +59,7 @@ return [
     'connect_client_id' => 'ca_mock',
     'backend_url' => 'http://127.0.0.1:$BACKEND_PORT',
     'webhook_secret' => 'whsec_test_mock',
+    'admin_token' => 'admin-test-token',
     'commission_type' => 'percent',
     'commission_value' => 3,
     'storage_dir' => __DIR__ . '/data',
@@ -97,6 +100,14 @@ check "annulation → message d'erreur relayé (fpe_error)" "1" "$(echo "$LOC_CA
 check "annulation → aucune clé marchand émise" "0" "$(echo "$LOC_CANCEL" | grep -c 'fpe_merchant_key=')"
 
 echo ""
+echo "═══ 2ter. Admin : /admin/merchants (auth plateforme) ═══"
+M401=$(curl -s -o /dev/null -w '%{http_code}' "http://127.0.0.1:$BACKEND_PORT/admin/merchants")
+check "admin/merchants sans jeton → 401" "401" "$M401"
+MBODY=$(curl -s -H "Authorization: Bearer admin-test-token" "http://127.0.0.1:$BACKEND_PORT/admin/merchants")
+check "admin/merchants liste 1 marchand" "1" "$(echo "$MBODY" | php -r '$j=json_decode(file_get_contents("php://stdin"),true); echo count($j["merchants"] ?? []);')"
+check "admin/merchants → acct listé" "acct_marchand_123" "$(echo "$MBODY" | php -r '$j=json_decode(file_get_contents("php://stdin"),true); echo $j["merchants"][0]["stripe_account"] ?? "";')"
+
+echo ""
 echo "═══ 3. create-session (commission + reversement) ═══"
 RESP=$(curl -s -X POST "http://127.0.0.1:$BACKEND_PORT/create-session" \
   -H 'Content-Type: application/json' \
@@ -117,6 +128,11 @@ DEST=$(php -r '
 ')
 check "commission = 3 % de 100 € (300 centimes)" "300" "$FEE"
 check "reversement vers le compte connecté" "acct_marchand_123" "$DEST"
+
+echo ""
+echo "═══ 3bis. Admin : registre des paiements (en attente) ═══"
+P1=$(curl -s -H "Authorization: Bearer admin-test-token" "http://127.0.0.1:$BACKEND_PORT/admin/payments")
+check "registre : 1 paiement en attente" "1" "$(echo "$P1" | php -r '$j=json_decode(file_get_contents("php://stdin"),true); echo $j["summary"]["pending_count"] ?? "";')"
 
 echo ""
 echo "═══ 4. retrieve-session ═══"
@@ -155,6 +171,19 @@ RELAY=$(php -r '
   echo ($d["signature"] !== "" ? "1" : "0");
 ')
 check "notification relayée au module (signée)" "1" "$RELAY"
+
+echo ""
+echo "═══ 6bis. Admin : registre marqué payé + commission ═══"
+P2=$(curl -s -H "Authorization: Bearer admin-test-token" "http://127.0.0.1:$BACKEND_PORT/admin/payments")
+check "registre : 1 paiement payé" "1" "$(echo "$P2" | php -r '$j=json_decode(file_get_contents("php://stdin"),true); echo $j["summary"]["paid_count"] ?? "";')"
+check "registre : commission totale = 300 centimes" "300" "$(echo "$P2" | php -r '$j=json_decode(file_get_contents("php://stdin"),true); echo $j["summary"]["total_fee_cents"] ?? "";')"
+
+echo ""
+echo "═══ 7. Health ═══"
+H=$(curl -s "http://127.0.0.1:$BACKEND_PORT/health")
+check "health : ok" "1" "$(echo "$H" | php -r '$j=json_decode(file_get_contents("php://stdin"),true); echo ($j["ok"] ?? false) ? "1" : "0";')"
+check "health : 1 marchand" "1" "$(echo "$H" | php -r '$j=json_decode(file_get_contents("php://stdin"),true); echo $j["merchants"] ?? "";')"
+check "health : 1 paiement" "1" "$(echo "$H" | php -r '$j=json_decode(file_get_contents("php://stdin"),true); echo $j["payments"] ?? "";')"
 
 echo ""
 echo "════════════════════════════════════════════"

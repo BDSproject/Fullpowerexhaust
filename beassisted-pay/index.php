@@ -12,12 +12,17 @@
  *   POST /create-session                    → crée une Checkout Session (commission
  *                                              + reversement au compte connecté)
  *   GET  /retrieve-session                  → statut d'une session (pour le module)
+ *   POST /register-webhook                  → le module déclare son URL de notification
  *   POST /webhook                           → événements Stripe (confirmation)
+ *   GET  /health                            → monitoring (marchands, paiements)
+ *   GET  /admin/merchants                   → liste des marchands (auth plateforme)
+ *   GET  /admin/payments                    → registre des paiements + commissions
  *
  * Sécurité :
  *   - la clé secrète de plateforme ne quitte jamais ce serveur ;
  *   - chaque marchand a une clé API dédiée (marchand) pour s'authentifier ;
- *   - le webhook Stripe est vérifié (HMAC-SHA256).
+ *   - le webhook Stripe est vérifié (HMAC-SHA256) ;
+ *   - les endpoints /admin/* exigent un jeton Bearer (admin_token).
  */
 
 declare(strict_types=1);
@@ -114,6 +119,33 @@ function appendQuery(string $url, array $params): string
     $sep = str_contains($url, '?') ? '&' : '?';
 
     return $url . $sep . http_build_query($params);
+}
+
+/** Jeton Bearer envoyé dans l'en-tête Authorization. */
+function bearerToken(): string
+{
+    $auth = $_SERVER['HTTP_AUTHORIZATION'] ?? $_SERVER['REDIRECT_HTTP_AUTHORIZATION'] ?? '';
+
+    return trim((string) preg_replace('/^Bearer\s+/i', '', (string) $auth));
+}
+
+/** Vérifie l'accès aux endpoints d'administration de la plateforme. */
+function isAdminAuthorized(array $config): bool
+{
+    $expected = (string) ($config['admin_token'] ?? '');
+    if ($expected === '') {
+        return false;
+    }
+
+    return hash_equals($expected, bearerToken());
+}
+
+/** Crée ou met à jour une entrée du registre des paiements. */
+function paymentsUpsert(string $storageDir, string $sessionId, array $record): void
+{
+    $payments = storageRead($storageDir, 'payments');
+    $payments[$sessionId] = array_merge($payments[$sessionId] ?? [], $record);
+    storageWrite($storageDir, 'payments', $payments);
 }
 
 /** Calcule la commission de la plateforme en centimes. */
@@ -300,6 +332,17 @@ if ($method === 'POST' && $path === '/create-session') {
         jsonResponse(502, ['error' => $session['error'] ?? 'Session non créée']);
     }
 
+    // Registre des paiements : commission prélevée + montant, statut « en attente »
+    paymentsUpsert($storageDir, (string) $session['id'], [
+        'stripe_account' => $merchant['stripe_account_id'],
+        'order_ref' => $orderRef,
+        'amount_cents' => $totalCents,
+        'fee_cents' => $fee,
+        'currency' => $currency,
+        'status' => 'pending',
+        'created_at' => time(),
+    ]);
+
     jsonResponse(200, ['url' => $session['url'], 'session_id' => $session['id']]);
 }
 
@@ -373,11 +416,22 @@ if ($method === 'POST' && $path === '/webhook') {
     }
 
     $event = json_decode($payload, true);
-    if (($event['type'] ?? '') !== 'checkout.session.completed') {
+    $type = (string) ($event['type'] ?? '');
+    $session = $event['data']['object'] ?? [];
+    $sessionId = (string) ($session['id'] ?? '');
+
+    // Mise à jour du registre des paiements selon l'événement Stripe
+    if ($type === 'checkout.session.completed' && $sessionId !== '') {
+        paymentsUpsert($storageDir, $sessionId, ['status' => 'paid', 'paid_at' => time()]);
+    } elseif (in_array($type, ['checkout.session.expired', 'checkout.session.async_payment_failed'], true) && $sessionId !== '') {
+        paymentsUpsert($storageDir, $sessionId, ['status' => 'failed', 'failed_at' => time()]);
+    }
+
+    // Seul « completed » confirme la commande côté module
+    if ($type !== 'checkout.session.completed') {
         jsonResponse(200, ['received' => true]);
     }
 
-    $session = $event['data']['object'] ?? [];
     $merchantKey = (string) ($session['metadata']['merchant'] ?? '');
     $merchants = storageRead($storageDir, 'merchants');
     $merchant = $merchants[$merchantKey] ?? null;
@@ -404,6 +458,71 @@ if ($method === 'POST' && $path === '/webhook') {
     }
 
     jsonResponse(200, ['received' => true]);
+}
+
+/* ---------------------------------------------------------------------------
+ * GET /health  (monitoring, sans authentification)
+ * ------------------------------------------------------------------------- */
+if ($method === 'GET' && $path === '/health') {
+    jsonResponse(200, [
+        'ok' => true,
+        'merchants' => count(storageRead($storageDir, 'merchants')),
+        'payments' => count(storageRead($storageDir, 'payments')),
+    ]);
+}
+
+/* ---------------------------------------------------------------------------
+ * GET /admin/merchants  (liste des marchands connectés — auth plateforme)
+ * ------------------------------------------------------------------------- */
+if ($method === 'GET' && $path === '/admin/merchants') {
+    if (!isAdminAuthorized($config)) {
+        jsonResponse(401, ['error' => 'Non autorisé.']);
+    }
+
+    $rows = [];
+    foreach (storageRead($storageDir, 'merchants') as $key => $m) {
+        $rows[] = [
+            'merchant_key' => $key,
+            'stripe_account' => $m['stripe_account_id'] ?? '',
+            'webhook_url' => $m['webhook_url'] ?? '',
+            'created_at' => $m['created_at'] ?? 0,
+        ];
+    }
+
+    jsonResponse(200, ['merchants' => $rows]);
+}
+
+/* ---------------------------------------------------------------------------
+ * GET /admin/payments  (registre des paiements + totaux de commission)
+ * ------------------------------------------------------------------------- */
+if ($method === 'GET' && $path === '/admin/payments') {
+    if (!isAdminAuthorized($config)) {
+        jsonResponse(401, ['error' => 'Non autorisé.']);
+    }
+
+    $payments = storageRead($storageDir, 'payments');
+    $summary = ['paid_count' => 0, 'pending_count' => 0, 'failed_count' => 0, 'total_fee_cents' => 0, 'total_amount_cents' => 0];
+    foreach ($payments as $p) {
+        $status = (string) ($p['status'] ?? '');
+        if ($status === 'paid') {
+            $summary['paid_count']++;
+            $summary['total_fee_cents'] += (int) ($p['fee_cents'] ?? 0);
+            $summary['total_amount_cents'] += (int) ($p['amount_cents'] ?? 0);
+        } elseif ($status === 'failed') {
+            $summary['failed_count']++;
+        } else {
+            $summary['pending_count']++;
+        }
+    }
+
+    jsonResponse(200, [
+        'payments' => array_values($payments),
+        'summary' => $summary,
+        'summary_eur' => [
+            'total_fee_eur' => $summary['total_fee_cents'] / 100,
+            'total_amount_eur' => $summary['total_amount_cents'] / 100,
+        ],
+    ]);
 }
 
 jsonResponse(404, ['error' => 'Endpoint inconnu.']);

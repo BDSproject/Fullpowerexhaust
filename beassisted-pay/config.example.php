@@ -23,6 +23,10 @@ return [
     // Secret de signature du webhook Stripe (Dashboard → Webhooks)
     'webhook_secret' => 'whsec_xxxxxxxxxxxx',
 
+    // Jeton d'administration de la plateforme (protège /admin/merchants et
+    // /admin/payments). Choisissez une valeur longue et aléatoire.
+    'admin_token' => 'change-me-xxxxxxxxxxxx',
+
     // Bases d'API Stripe — ne pas modifier en production.
     // Utiles pour pointer vers un Stripe simulé lors des tests d'intégration.
     'stripe_api_base' => 'https://api.stripe.com',
