@@ -89,9 +89,11 @@ PayPal héberge l'approbation → capture → webhook PAYMENT.CAPTURE.COMPLETED
 À chaque `/create-order`, le backend consigne dans `data/payments.json` :
 `order_id`, compte PayPal du marchand, référence commande, montant, **commission
 prélevée** et statut (`pending`). La capture ou le webhook
-`PAYMENT.CAPTURE.COMPLETED` fait passer le statut à `paid`. Chaque relais vers
-le module est tracé (`webhook_delivered`, code HTTP, erreur, tentatives). Si le
-site d'un marchand est momentanément indisponible, la notification est rejouée
+`PAYMENT.CAPTURE.COMPLETED` fait passer le statut à `paid`. Le backend est
+**idempotent** : rappeler `/create-order` avec la même référence de commande
+renvoie le même ordre PayPal (aucun double débit). Chaque relais vers le module
+est tracé (`webhook_delivered`, code HTTP, erreur, tentatives). Si le site d'un
+marchand est momentanément indisponible, la notification est rejouée
 automatiquement (jusqu'à `webhook_max_attempts`) et manuellement via
 `POST /admin/retry-webhooks`. `/admin/payments` agrège le nombre de paiements et
 le **total des commissions** perçues par Beassisted.

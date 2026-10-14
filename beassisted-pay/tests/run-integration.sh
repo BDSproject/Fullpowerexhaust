@@ -144,6 +144,20 @@ check "commission = 3 % de 100 € (3.00 €)" "3.00" "$FEE"
 check "bénéficiaire = compte PayPal du marchand" "MOCKMERCHANT123" "$PAYEE"
 
 echo ""
+echo "═══ 3ter. Idempotence : même référence → même ordre (pas de double débit) ═══"
+RESP3=$(curl -s -X POST "http://127.0.0.1:$BACKEND_PORT/create-order" \
+  -H 'Content-Type: application/json' \
+  -d "{\"merchant_key\":\"$MERCHANT_KEY\",\"amount_eur\":100.00,\"currency\":\"eur\",\"order_ref\":\"REF-TEST-1\",\"customer_email\":\"client@test.fr\",\"success_url\":\"https://shop.test/payment_return\",\"cancel_url\":\"https://shop.test/order\"}")
+check "2e appel → même order_id" "ORDER_MOCK_123" "$(echo "$RESP3" | php -r 'echo json_decode(file_get_contents("php://stdin"), true)["order_id"] ?? "";')"
+check "2e appel → même URL" "https://www.paypal.com/checkoutnow?token=ORDER_MOCK_123" "$(echo "$RESP3" | php -r 'echo json_decode(file_get_contents("php://stdin"), true)["url"] ?? "";')"
+ORDER_COUNT=$(php -r '
+  $d = json_decode(file_get_contents("'"$TESTS"'/mock-capture.json"), true);
+  $n = 0; foreach ($d as $r) { if ($r["method"] === "POST" && $r["uri"] === "/v2/checkout/orders") $n++; }
+  echo $n;
+')
+check "un seul ordre créé chez PayPal" "1" "$ORDER_COUNT"
+
+echo ""
 echo "═══ 3bis. Admin : registre des paiements (en attente) ═══"
 P1=$(curl -s -H "Authorization: Bearer admin-test-token" "http://127.0.0.1:$BACKEND_PORT/admin/payments")
 check "registre : 1 paiement en attente" "1" "$(echo "$P1" | php -r '$j=json_decode(file_get_contents("php://stdin"),true); echo $j["summary"]["pending_count"] ?? "";')"

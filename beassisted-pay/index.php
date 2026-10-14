@@ -246,6 +246,24 @@ function paymentsUpsert(string $storageDir, string $sessionId, array $record): v
     });
 }
 
+/**
+ * Retrouve un paiement « en attente » déjà créé pour une même commande marchand
+ * (idempotence : évite de créer deux ordres PayPal / deux débits pour la même
+ * référence de commande).
+ */
+function findPendingPaymentByOrderRef(string $storageDir, string $merchantId, string $orderRef): ?array
+{
+    foreach (storageRead($storageDir, 'payments') as $id => $p) {
+        if (($p['paypal_merchant_id'] ?? '') === $merchantId
+            && ($p['order_ref'] ?? '') === $orderRef
+            && ($p['status'] ?? '') === 'pending') {
+            return ['id' => $id, 'payment' => $p];
+        }
+    }
+
+    return null;
+}
+
 /** Relance une notification signée vers le module du marchand. */
 function relayNotification(array $merchant, array $notification, string $merchantKey): array
 {
@@ -488,6 +506,13 @@ if ($method === 'POST' && $path === '/create-order') {
         jsonResponse(400, ['error' => 'Paramètres manquants ou invalides.']);
     }
 
+    // Idempotence : si un ordre PayPal « en attente » existe déjà pour cette
+    // référence de commande, on le réutilise (pas de double débit).
+    $existing = findPendingPaymentByOrderRef($storageDir, $merchant['paypal_merchant_id'], $orderRef);
+    if ($existing !== null && !empty($existing['payment']['url'])) {
+        jsonResponse(200, ['url' => $existing['payment']['url'], 'order_id' => $existing['id']]);
+    }
+
     $totalCents = (int) round($amountEur * 100);
     $fee = commissionCents($config, $amountEur);
 
@@ -529,6 +554,7 @@ if ($method === 'POST' && $path === '/create-order') {
     paymentsUpsert($storageDir, (string) $order['id'], [
         'paypal_merchant_id' => $merchant['paypal_merchant_id'],
         'order_ref' => $orderRef,
+        'url' => $approve,
         'amount_cents' => $totalCents,
         'fee_cents' => $fee,
         'currency' => $currency,
