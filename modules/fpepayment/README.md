@@ -49,7 +49,7 @@ Stripe héberge le paiement → webhook → backend → notification signée →
    - `webhook_secret` (`whsec_…`)
    - `admin_token` (jeton protégeant `/admin/merchants` et `/admin/payments`)
    - `commission_type` / `commission_value` (la marge de Beassisted)
-3. Héberger `beassisted-pay/` sur un serveur PHP (7.4+) accessible en HTTPS,
+3. Héberger `beassisted-pay/` sur un serveur PHP (8.0+) accessible en HTTPS,
    dossier `data/` en écriture.
 4. Dans Stripe → Webhooks : créer un endpoint vers `{backend_url}/webhook`
    (événement `checkout.session.completed`), et copier la `whsec_…`.

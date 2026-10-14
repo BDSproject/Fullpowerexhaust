@@ -196,7 +196,6 @@ class FpePayment extends PaymentModule
         $body = (string) curl_exec($ch);
         $err = curl_error($ch);
         $code = (int) curl_getinfo($ch, CURLINFO_HTTP_CODE);
-        curl_close($ch);
 
         $data = json_decode($body, true);
         if ($err) {
