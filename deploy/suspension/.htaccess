@@ -1,0 +1,26 @@
+# ============================================================================
+# SUSPENSION TEMPORAIRE DU SITE — fastCheckout / Beassisted
+# ----------------------------------------------------------------------------
+# Redirige TOUT le trafic vers suspended.html (coupe l'accès au site).
+#
+# POUR SUSPENDRE :
+#   1. Sauvegarder le .htaccess existant du site (le renommer .htaccess.bak).
+#   2. Uploader ce fichier à la racine web (avec suspended.html).
+#
+# POUR RÉACTIVER :
+#   Remplacer ce fichier par le .htaccess d'origine (ou le supprimer).
+# ============================================================================
+
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+    RewriteBase /
+
+    # Autoriser la page de suspension elle-même (évite une boucle)
+    RewriteCond %{REQUEST_URI} !suspended\.html$ [NC]
+
+    # (Optionnel) Autoriser votre propre IP pour accéder au site pendant la coupure :
+    # RewriteCond %{REMOTE_ADDR} !^123\.456\.789\.000$
+
+    # Tout le reste → page de suspension
+    RewriteRule ^(.*)$ /suspended.html [L]
+</IfModule>
