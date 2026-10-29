@@ -24,21 +24,17 @@ ssh [SSH_USER]@[VPS_IP]
 # Mettre à jour
 sudo apt update && sudo apt upgrade -y
 
-# Ajouter le dépôt PHP de référence (PPA ondrej/php) — obligatoire pour PHP 8.2
-sudo apt install -y software-properties-common
-sudo add-apt-repository -y ppa:ondrej/php
-sudo apt update
-
-# PHP 8.2 + extensions requises par PrestaShop 9
-sudo apt install -y apache2 mariadb-server php8.2 php8.2-cli php8.2-common \
-  php8.2-mysql php8.2-gd php8.2-intl php8.2-curl php8.2-zip php8.2-xml \
-  php8.2-mbstring php8.2-bcmath php8.2-opcache libapache2-mod-php8.2 unzip
+# PHP (version par défaut de l'OS, sans numéro) + extensions PrestaShop 9
+# NOTE : ne pas forcer php8.2 — utiliser le paquet « php » générique.
+sudo apt install -y apache2 mariadb-server php php-cli php-common \
+  php-mysql php-gd php-intl php-curl php-zip php-xml \
+  php-mbstring php-bcmath php-opcache libapache2-mod-php unzip
 
 # Activer les modules Apache nécessaires
 sudo a2enmod rewrite headers ssl
 sudo systemctl restart apache2
 
-# Vérifier
+# Vérifier la version (PrestaShop 9 supporte PHP 8.1 à 8.4)
 php -v
 ```
 
