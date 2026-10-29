@@ -22,19 +22,28 @@ Guide pas-à-pas pour transférer le PrestaShop local (Mac) vers un VPS OVH.
 ssh [SSH_USER]@[VPS_IP]
 
 # Mettre à jour
-sudo apt update && sudo apt upgrade -y
+sudo apt update
 
-# PHP (version par défaut de l'OS, sans numéro) + extensions PrestaShop 9
-# NOTE : ne pas forcer php8.2 — utiliser le paquet « php » générique.
-sudo apt install -y apache2 mariadb-server php php-cli php-common \
-  php-mysql php-gd php-intl php-curl php-zip php-xml \
-  php-mbstring php-bcmath php-opcache libapache2-mod-php unzip
+# Apache + MariaDB d'abord
+sudo apt install -y apache2 mariadb-server
 
-# Activer les modules Apache nécessaires
+# Détecter la version PHP disponible (évite de forcer une version inexistante)
+PHPV=$(apt-cache search --names-only '^php[0-9]\.[0-9]-cli$' | grep -oE 'php[0-9]\.[0-9]' | head -1)
+echo "PHP détecté : $PHPV"
+
+# Installer PHP + extensions (paquets numérotés)
+sudo apt install -y "$PHPV" "$PHPV-cli" "$PHPV-common" "$PHPV-mysql" \
+  "$PHPV-gd" "$PHPV-intl" "$PHPV-curl" "$PHPV-zip" "$PHPV-xml" \
+  "$PHPV-mbstring" "$PHPV-bcmath" "libapache2-mod-$PHPV" unzip
+
+# opcache séparément (non bloquant)
+sudo apt install -y "$PHPV-opcache" || echo "opcache absent, ignoré"
+
+# Activer les modules Apache
 sudo a2enmod rewrite headers ssl
 sudo systemctl restart apache2
 
-# Vérifier la version (PrestaShop 9 supporte PHP 8.1 à 8.4)
+# Vérifier (PrestaShop 9 supporte PHP 8.1 à 8.4)
 php -v
 ```
 
