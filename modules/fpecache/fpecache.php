@@ -1,6 +1,6 @@
 <?php
 /**
- * FullPowerExhaust — Cache
+ * FullPowerExhaust - Cache
  *
  * Audit et optimisation de la gestion du cache pour PrestaShop 9.
  * Permet de :
@@ -481,7 +481,7 @@ class FpeCache extends Module
     private function dirSize(string $dir): string
     {
         if (!is_dir($dir)) {
-            return '—';
+            return '-';
         }
         $size = 0;
         $it = new RecursiveIteratorIterator(new RecursiveDirectoryIterator($dir, FilesystemIterator::SKIP_DOTS));

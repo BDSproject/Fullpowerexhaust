@@ -1,6 +1,6 @@
 <?php
 /**
- * FULLPOWEREXHAUST — crée les marques (manufacturers) et les associe aux
+ * FULLPOWEREXHAUST - crée les marques (manufacturers) et les associe aux
  * produits de démo pour que la carte produit affiche la marque en rouge.
  */
 

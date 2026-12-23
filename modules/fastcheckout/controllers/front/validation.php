@@ -1,6 +1,6 @@
 <?php
 /**
- * fastCheckout — contrôleur de validation
+ * fastCheckout - contrôleur de validation
  * ---------------------------------------------------------------------------
  * Étape « Passer la commande » :
  *   1. crée la commande PrestaShop en « attente de paiement » ;

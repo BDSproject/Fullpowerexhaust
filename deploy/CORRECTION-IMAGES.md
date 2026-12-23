@@ -1,4 +1,4 @@
-# Images produit affichées en texte (alt) sur le front-office — cause et correction
+# Images produit affichées en texte (alt) sur le front-office - cause et correction
 
 ## Symptôme
 Les images importées par le module eBay sont **visibles dans le back-office**,
@@ -16,7 +16,7 @@ mais sur le front-office le navigateur affiche le **texte alternatif**
 
 **Cause :** le `.htaccess` du serveur encadre les règles de réécriture d'images
 par `RewriteCond %{HTTP_HOST} ^www.fullpowerexhaust.com$`. Or la boutique est
-configurée **et visitée** en `fullpowerexhaust.com` (sans www) — c'est ce
+configurée **et visitée** en `fullpowerexhaust.com` (sans www) - c'est ce
 qu'indiquent la balise canonique et le redirect 302 de www vers sans-www.
 
 Conséquence : sur le domaine réel, `/619-product_main/….jpg` n'est jamais
@@ -24,7 +24,7 @@ réécrit vers `img/p/6/1/9/619-product_main.jpg`. La requête tombe dans
 `index.php`, qui répond 404, et le navigateur affiche le texte `alt`.
 
 Le même phénomène touchait **toutes** les images du site (accueil, catégories,
-panier, produits importés) — pas seulement celles du module eBay.
+panier, produits importés) - pas seulement celles du module eBay.
 
 ## Correction
 
@@ -35,7 +35,7 @@ domaine de préproduction, adresse IP…).
 
 ### Mise en œuvre
 1. Renommer `deploy/htaccess-a-renommer.txt` en `.htaccess`
-   (nom commençant par un point — activez l'affichage des fichiers cachés).
+   (nom commençant par un point - activez l'affichage des fichiers cachés).
 2. Le téléverser à la **racine** de la boutique, en remplaçant l'existant.
 3. Vider le cache PrestaShop (*Paramètres avancés → Performances → Vider le cache*).
 

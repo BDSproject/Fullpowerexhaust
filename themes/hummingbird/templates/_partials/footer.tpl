@@ -14,7 +14,7 @@
 {block name='footer_main'}
   <div class="footer footer__main">
     <div class="container">
-      {* FULLPOWEREXHAUST — bloc marque + contact en tête de footer (BEM) *}
+      {* FULLPOWEREXHAUST - bloc marque + contact en tête de footer (BEM) *}
       <div class="site-footer__head">
         <div>
           <span class="site-footer__brand">FULL<span class="site-footer__brand-accent">POWER</span>EXHAUST</span>

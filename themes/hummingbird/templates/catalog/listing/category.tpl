@@ -5,7 +5,9 @@
 {extends file='catalog/listing/product-list.tpl'}
 
 {block name='product_list_header'}
-  {include file='catalog/_partials/category-header.tpl' listing=$listing category=$category}
+  <div id="js-product-list-header">
+    {include file='components/page-title-section.tpl' title=$category.name}
+  </div>
 {/block}
 
 {block name='product_list_footer'}

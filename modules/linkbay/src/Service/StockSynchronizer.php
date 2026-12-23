@@ -219,6 +219,68 @@ final class StockSynchronizer
     }
 
     /**
+     * Pushes PrestaShop descriptions to eBay (the only description sync direction).
+     *
+     * A description is only pushed when it actually changed since the last sync
+     * (tracked via last_synced_description), which prevents endless re-pushes.
+     *
+     * @return array{pushed: int, errors: int}
+     */
+    public function syncDescriptionsToEbay(): array
+    {
+        $summary = ['pushed' => 0, 'errors' => 0];
+        $idLang = (int) \Configuration::get('PS_LANG_DEFAULT');
+
+        foreach ($this->productLinkRepository->findAll() as $link) {
+            if ($link->getIdProductAttribute() !== 0) {
+                continue;
+            }
+            // Classic listings (no SKU) are read-only from PrestaShop.
+            if ($link->getEbaySku() === '') {
+                continue;
+            }
+
+            $product = new \Product($link->getIdProduct());
+            if (!\Validate::isLoadedObject($product)) {
+                continue;
+            }
+
+            $description = is_array($product->description)
+                ? (string) ($product->description[$idLang] ?? reset($product->description))
+                : (string) $product->description;
+            $description = trim($description);
+
+            if ($description === (string) ($link->getLastSyncedDescription() ?? '')) {
+                continue;
+            }
+
+            try {
+                $this->apiClient->updateDescription($link->getEbaySku(), $description);
+                $this->productLinkRepository->updateSyncedDescription((int) $link->getId(), $description);
+                $this->log(
+                    (int) $link->getIdProduct(),
+                    $link->getEbayItemId(),
+                    'sync_description_ps_to_ebay',
+                    LinkBayLog::STATUS_SUCCESS,
+                    'Description pushed to eBay.'
+                );
+                ++$summary['pushed'];
+            } catch (\Throwable $e) {
+                $this->log(
+                    (int) $link->getIdProduct(),
+                    $link->getEbayItemId(),
+                    'sync_description_ps_to_ebay',
+                    LinkBayLog::STATUS_ERROR,
+                    $e->getMessage()
+                );
+                ++$summary['errors'];
+            }
+        }
+
+        return $summary;
+    }
+
+    /**
      * Applies eBay stock values to the matching PrestaShop product or combinations.
      *
      * @param array<string, mixed> $mapped

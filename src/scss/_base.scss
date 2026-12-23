@@ -14,6 +14,9 @@ body {
   font-size: 1rem;
   line-height: 1.5;
   min-height: 100vh;
+  // Filet de sécurité : aucun débordement horizontal (chevauchement) possible,
+  // quel que soit l'écran. Les vrais correctifs restent ciblés par composant.
+  overflow-x: hidden;
 }
 
 // Titres en police d'affichage (Barlow Condensed)

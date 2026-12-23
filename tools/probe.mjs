@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * FULLPOWEREXHAUST — sonde DOM (headless Chrome / CDP, sans dépendance)
+ * FULLPOWEREXHAUST - sonde DOM (headless Chrome / CDP, sans dépendance)
  *
  * Évalue une expression JS dans la page et affiche le résultat en JSON.
  *

@@ -109,7 +109,7 @@ final class OrderImporter
         }
 
         // Auto-detect the seller's eBay username from the first order: this
-        // removes a setup step — the merchant only needs to paste their code
+        // removes a setup step - the merchant only needs to paste their code
         // and connect.
         if ((string) \Configuration::get(Config::EBAY_USERNAME) === '') {
             foreach ($orders as $order) {

@@ -1,6 +1,6 @@
 <?php
 /**
- * FULLPOWEREXHAUST — crée/maj les pages légales (CGV, CGU, Mentions légales,
+ * FULLPOWEREXHAUST - crée/maj les pages légales (CGV, CGU, Mentions légales,
  * Politique de confidentialité, + politiques complémentaires) en pages CMS.
  *
  * Usage : php -d memory_limit=768M tools/create_legal_pages.php
@@ -20,75 +20,75 @@ $idFr = (int) Language::getIdByIso('fr');
 
 $pages = [
     // ════════════════════════════════════════════════════════════════════
-    // CGV — Conditions Générales de Vente
+    // CGV - Conditions Générales de Vente
     // ════════════════════════════════════════════════════════════════════
     [
         'title' => 'Conditions générales de vente',
-        'desc'  => 'Conditions générales de vente de FullPowerExhaust — vente en ligne de lignes d\'échappement d\'occasion.',
+        'desc'  => 'Conditions générales de vente de FullPowerExhaust - vente en ligne de lignes d\'échappement d\'occasion.',
         'slug'  => 'conditions-generales-de-vente',
         'html'  => <<<'HTML'
 <p>Dernière mise à jour : 30 septembre 2026.</p>
 <p>Les présentes Conditions Générales de Vente (CGV) s'appliquent à toutes les commandes passées sur le site fullpowerexhaust.com, exploité par la société FULLPOWEREXHAUST, spécialisée dans la vente en ligne de lignes d'échappement et de pièces d'échappement d'occasion pour automobiles.</p>
 
-<h2>Article 1 — Objet et champ d'application</h2>
+<h2>Article 1 - Objet et champ d'application</h2>
 <p>Les présentes CGV régissent les relations contractuelles entre FULLPOWEREXHAUST (ci-après « le Vendeur ») et toute personne physique majeure ou morale effectuant un achat sur le site fullpowerexhaust.com (ci-après « le Client »).</p>
 <p>Toute commande passée sur le site implique l'acceptation pleine, entière et sans réserve des présentes CGV. Le Client reconnaît en avoir pris connaissance avant la validation de sa commande. Les CGV applicables sont celles en vigueur à la date de la commande.</p>
 
-<h2>Article 2 — Identité du Vendeur</h2>
-<p>FULLPOWEREXHAUST — vente en ligne de pièces d'échappement d'occasion.<br>Email : contact@power-exhaust.com<br>Site : fullpowerexhaust.com</p>
+<h2>Article 2 - Identité du Vendeur</h2>
+<p>FULLPOWEREXHAUST - vente en ligne de pièces d'échappement d'occasion.<br>Email : contact@power-exhaust.com<br>Site : fullpowerexhaust.com</p>
 <p>Les coordonnées complètes (forme juridique, capital, siège social, SIREN, TVA) figurent dans les <a href="{url entity='cms' id=2}">Mentions légales</a>.</p>
 
-<h2>Article 3 — Produits : pièces d'occasion</h2>
+<h2>Article 3 - Produits : pièces d'occasion</h2>
 <p>Tous les produits proposés à la vente sont des <strong>pièces d'occasion</strong> (lignes d'échappement complètes, silencieux, catalyseurs, collecteurs, sorties d'échappement, etc.). Sauf mention expresse contraire, il ne s'agit pas de pièces neuves.</p>
 <p>Chaque pièce fait l'objet, avant mise en vente, d'un contrôle visuel et fonctionnel destiné à vérifier : l'état général, la présence de fissures ou de perforations, l'état des fixations et des brides, et la conformité aux photographies publiées.</p>
 <p>Les photographies et descriptions sont aussi fidèles que possible mais n'ont pas de valeur contractuelle. En raison de la nature des pièces d'occasion, de légères traces d'usage (rayures, ternissement, dépôts) peuvent subsister. Les pièces sont vendues <strong>en l'état</strong>, conformément à leur description.</p>
 <p>Le Vendeur se réserve le droit de retirer de la vente tout produit jugé non conforme, ou de corriger toute erreur manifeste de description ou de prix.</p>
 
-<h2>Article 4 — Compatibilité avec le véhicule</h2>
+<h2>Article 4 - Compatibilité avec le véhicule</h2>
 <p>Il appartient au Client de vérifier, avant toute commande, la compatibilité de la pièce avec son véhicule : marque, modèle, motorisation, année, référence constructeur (référence OEM) et référence du produit indiquée sur la fiche.</p>
 <p>En cas de doute, le Client est invité à contacter le Vendeur avant l'achat via contact@power-exhaust.com, en communiquant la référence OEM de la pièce recherchée ou le numéro de châssis (VIN) de son véhicule.</p>
 <p>Une erreur de compatibilité non signalée avant l'achat ne constitue pas un défaut du produit et ne donne pas droit à remboursement au titre de la garantie légale de conformité.</p>
 
-<h2>Article 5 — Prix</h2>
+<h2>Article 5 - Prix</h2>
 <p>Les prix sont indiqués en euros, toutes taxes comprises (TTC), hors frais de livraison. Les frais de livraison sont calculés et affichés avant la validation définitive de la commande.</p>
 <p>Le Vendeur se réserve le droit de modifier ses prix à tout moment ; les produits sont facturés sur la base du tarif en vigueur au moment de la validation de la commande.</p>
 
-<h2>Article 6 — Commande</h2>
+<h2>Article 6 - Commande</h2>
 <p>La commande est réputée conclue lorsque le Client valide son panier, accepte les présentes CGV et procède au paiement. Un e-mail de confirmation récapitulant la commande est adressé au Client. Le Vendeur se réserve le droit de refuser ou d'annuler toute commande en cas de litige antérieur, de paiement irrégulier ou de suspicion de fraude.</p>
 
-<h2>Article 7 — Paiement</h2>
+<h2>Article 7 - Paiement</h2>
 <p>Le paiement s'effectue en ligne par les moyens proposés sur le site (carte bancaire, PayPal, et tout autre moyen indiqué au moment de la commande). Les transactions sont sécurisées par des prestataires certifiés ; le Vendeur ne conserve aucune donnée bancaire.</p>
 <p>La commande n'est traitée qu'à réception du paiement intégral. En cas de refus de paiement, la commande est annulée de plein droit.</p>
 
-<h2>Article 8 — Livraison et réception</h2>
+<h2>Article 8 - Livraison et réception</h2>
 <p>Les produits sont expédiés à l'adresse indiquée par le Client lors de la commande. Les délais de livraison sont indicatifs ; l'expédition intervient en principe sous 3 à 5 jours ouvrés après validation du paiement.</p>
 <p>Le Client est tenu de vérifier l'état du colis à la réception. En cas d'avarie ou de colis endommagé, il doit émettre des réserves précises auprès du transporteur et en informer le Vendeur sous 48 heures, avec photographies à l'appui.</p>
 
-<h2>Article 9 — Droit de rétractation</h2>
+<h2>Article 9 - Droit de rétractation</h2>
 <p>Conformément aux articles L.221-18 et suivants du Code de la consommation, le Client dispose d'un délai de <strong>14 jours calendaires</strong> à compter de la réception du produit pour exercer son droit de rétractation, sans avoir à motiver sa décision.</p>
 <p>Pour l'exercer, le Client doit notifier sa décision par écrit (e-mail à contact@power-exhaust.com) avant l'expiration du délai. La pièce doit être retournée <strong>non montée, non modifiée et dans son état d'origine</strong>, dans son emballage. Les frais de retour sont à la charge du Client, sauf disposition contraire des conditions de retour.</p>
 <p>Le remboursement intervient dans un délai de 14 jours à compter de la récupération de la pièce ou de la preuve d'expédition, sur le moyen de paiement initial.</p>
 
-<h2>Article 10 — Garanties légales</h2>
+<h2>Article 10 - Garanties légales</h2>
 <p><strong>Garantie légale de conformité</strong> (articles L.217-3 à L.217-14 du Code de la consommation) : le Client bénéficie d'un délai de 2 ans à compter de la livraison pour agir. Pour les biens d'occasion, cette durée peut être réduite à <strong>12 mois</strong> par accord entre les parties. En cas de défaut de conformité, le Client peut obtenir la réparation, le remplacement ou, à défaut, la réduction du prix ou la résolution de la vente.</p>
 <p><strong>Garantie des vices cachés</strong> (articles 1641 à 1649 du Code civil) : le Vendeur est tenu des vices cachés de la chose vendue qui la rendent impropre à l'usage auquel on la destine. L'action doit être intentée dans un délai de 2 ans à compter de la découverte du vice.</p>
 <p>Ces garanties ne couvrent pas : l'usure normale de la pièce, les défauts visibles et mentionnés dans la description, les dommages résultant d'une mauvaise installation, d'une utilisation inadaptée ou du non-respect des préconisations du constructeur.</p>
 
-<h2>Article 11 — Responsabilité et installation</h2>
+<h2>Article 11 - Responsabilité et installation</h2>
 <p>Le montage des pièces d'échappement doit être réalisé par un professionnel qualifié, dans le respect des normes en vigueur (notamment en matière d'émissions et de nuisances sonores). Le Vendeur décline toute responsabilité en cas d'installation non conforme, de modification de la pièce, ou d'usage du véhicule sur la voie publique en infraction avec la réglementation applicable.</p>
 <p>La responsabilité du Vendeur est limitée au montant de la commande ; il ne saurait être tenu des dommages indirects ou immatériels.</p>
 
-<h2>Article 12 — Réclamations et service après-vente</h2>
+<h2>Article 12 - Réclamations et service après-vente</h2>
 <p>Toute réclamation doit être adressée par e-mail à contact@power-exhaust.com en précisant le numéro de commande et en joignant des photographies. Le Vendeur s'engage à répondre dans un délai raisonnable.</p>
 
-<h2>Article 13 — Médiation et litiges</h2>
+<h2>Article 13 - Médiation et litiges</h2>
 <p>En cas de litige, le Client est invité à contacter préalablement le service client afin de rechercher une solution amiable. Conformément à l'article L.612-1 du Code de la consommation, le Client peut recourir gratuitement à un médiateur de la consommation en vue de la résolution amiable du litige.</p>
 <p>À défaut d'accord amiable, le litige sera porté devant les juridictions françaises compétentes. Les présentes CGV sont soumises au droit français.</p>
 HTML,
     ],
 
     // ════════════════════════════════════════════════════════════════════
-    // CGU — Conditions Générales d'Utilisation
+    // CGU - Conditions Générales d'Utilisation
     // ════════════════════════════════════════════════════════════════════
     [
         'title' => 'Conditions générales d\'utilisation',
@@ -98,23 +98,23 @@ HTML,
 <p>Dernière mise à jour : 30 septembre 2026.</p>
 <p>Les présentes Conditions Générales d'Utilisation (CGU) définissent les conditions d'accès et d'utilisation du site fullpowerexhaust.com (ci-après « le Site »), édité par la société FULLPOWEREXHAUST.</p>
 
-<h2>Article 1 — Objet</h2>
+<h2>Article 1 - Objet</h2>
 <p>Le Site est une boutique en ligne de vente de lignes d'échappement et de pièces d'échappement d'occasion. Les CGU s'appliquent à tout visiteur ou utilisateur (ci-après « l'Utilisateur ») du Site, indépendamment de tout achat. Les achats sont, quant à eux, régis par les <a href="{url entity='cms' id=3}">Conditions Générales de Vente</a>.</p>
 
-<h2>Article 2 — Acceptation des CGU</h2>
+<h2>Article 2 - Acceptation des CGU</h2>
 <p>L'accès et l'utilisation du Site impliquent l'acceptation pleine et entière des présentes CGU. Si l'Utilisateur n'accepte pas ces conditions, il est invité à ne pas utiliser le Site.</p>
 
-<h2>Article 3 — Accès au Site</h2>
+<h2>Article 3 - Accès au Site</h2>
 <p>L'accès au Site est libre et gratuit. Le Vendeur se réserve le droit de suspendre, restreindre ou interrompre l'accès au Site, notamment pour des opérations de maintenance, de mise à jour ou en cas de force majeure, sans que sa responsabilité ne puisse être engagée.</p>
 
-<h2>Article 4 — Compte client</h2>
+<h2>Article 4 - Compte client</h2>
 <p>La création d'un compte client est nécessaire pour passer commande et suivre ses achats. L'Utilisateur s'engage à fournir des informations exactes, complètes et à jour, et à les maintenir à jour. Il est seul responsable de la confidentialité de ses identifiants et de toute activité effectuée depuis son compte. Tout accès ou usage frauduleux devra être immédiatement signalé à contact@power-exhaust.com.</p>
 
-<h2>Article 5 — Propriété intellectuelle</h2>
+<h2>Article 5 - Propriété intellectuelle</h2>
 <p>L'ensemble des éléments du Site (textes, photographies, illustrations, logos, marques, graphismes, structure, base de données, logiciels) est la propriété exclusive de FULLPOWEREXHAUST ou de ses partenaires, et est protégé par le droit de la propriété intellectuelle.</p>
 <p>Toute reproduction, représentation, modification, adaptation, diffusion ou exploitation, totale ou partielle, sans autorisation écrite préalable, est strictement interdite et constitue une contrefaçon au sens des articles L.335-2 et suivants du Code de la propriété intellectuelle.</p>
 
-<h2>Article 6 — Utilisation autorisée du Site</h2>
+<h2>Article 6 - Utilisation autorisée du Site</h2>
 <p>L'Utilisateur s'engage à ne pas :</p>
 <ul>
 <li>utiliser le Site à des fins illicites ou frauduleuses ;</li>
@@ -123,23 +123,23 @@ HTML,
 <li>publier des contenus illicites, diffamatoires, injurieux ou trompeurs.</li>
 </ul>
 
-<h2>Article 7 — Contenus publiés par l'Utilisateur</h2>
+<h2>Article 7 - Contenus publiés par l'Utilisateur</h2>
 <p>Les éventuels avis ou commentaires publiés par l'Utilisateur doivent être sincères et conformes à la réglementation. Le Vendeur se réserve le droit de supprimer sans préavis tout contenu manifestement illicite ou inapproprié.</p>
 
-<h2>Article 8 — Responsabilité</h2>
+<h2>Article 8 - Responsabilité</h2>
 <p>Le Vendeur s'efforce d'assurer l'exactitude des informations publiées sur le Site mais ne saurait garantir l'absence d'erreurs ou d'omissions. Les informations sont fournies à titre indicatif et peuvent être modifiées sans préavis.</p>
 <p>Le Vendeur décline toute responsabilité en cas de dommage résultant d'une impossibilité d'accès au Site, d'une interruption du service ou de l'utilisation des informations qu'il contient.</p>
 
-<h2>Article 9 — Liens hypertextes</h2>
+<h2>Article 9 - Liens hypertextes</h2>
 <p>Le Site peut contenir des liens vers des sites tiers. Le Vendeur n'exerce aucun contrôle sur ces sites et décline toute responsabilité quant à leur contenu, leur disponibilité ou leurs pratiques.</p>
 
-<h2>Article 10 — Disponibilité et maintenance</h2>
+<h2>Article 10 - Disponibilité et maintenance</h2>
 <p>Le Vendeur se réserve le droit de faire évoluer, modifier ou suspendre le Site, à tout moment et sans préavis, notamment pour des raisons techniques ou de sécurité.</p>
 
-<h2>Article 11 — Modification des CGU</h2>
+<h2>Article 11 - Modification des CGU</h2>
 <p>Le Vendeur se réserve le droit de modifier les présentes CGU à tout moment. Les CGU applicables sont celles en vigueur au moment de la navigation. La poursuite de l'utilisation du Site après modification vaut acceptation des nouvelles CGU.</p>
 
-<h2>Article 12 — Droit applicable</h2>
+<h2>Article 12 - Droit applicable</h2>
 <p>Les présentes CGU sont soumises au droit français. En cas de litige, les juridictions françaises seront seules compétentes.</p>
 HTML,
     ],
@@ -149,7 +149,7 @@ HTML,
     // ════════════════════════════════════════════════════════════════════
     [
         'title' => 'Politique de confidentialité',
-        'desc'  => 'Politique de confidentialité de FullPowerExhaust — protection des données personnelles (RGPD).',
+        'desc'  => 'Politique de confidentialité de FullPowerExhaust - protection des données personnelles (RGPD).',
         'slug'  => 'politique-de-confidentialite',
         'html'  => <<<'HTML'
 <p>Dernière mise à jour : 30 septembre 2026.</p>
@@ -234,7 +234,7 @@ HTML,
 <li><strong>Siège social :</strong> 6 rue de la Brie, 77410 Claye-Souilly, France</li>
 <li><strong>Immatriculation :</strong> SIREN 104 257 449 · SIRET 104 257 449 00017</li>
 <li><strong>N° TVA intracommunautaire :</strong> FR 30 104 257 449</li>
-<li><strong>Code APE :</strong> 4532Z — Commerce de détail d'équipements automobiles</li>
+<li><strong>Code APE :</strong> 4532Z - Commerce de détail d'équipements automobiles</li>
 <li><strong>E-mail :</strong> contact@power-exhaust.com</li>
 </ul>
 
@@ -245,7 +245,7 @@ HTML,
 <p>Le site est hébergé par la société <strong>O2switch</strong>, SAS, dont le siège social est situé au 222-224 Boulevard Gustave Flaubert, 63000 Clermont-Ferrand, France. Téléphone : 04 44 44 60 40.</p>
 
 <h2>4. Activité</h2>
-<p>POWEREXHAUST exerce une activité de vente en ligne de lignes d'échappement et de pièces d'échappement d'occasion pour automobiles (code APE 4532Z — Commerce de détail d'équipements automobiles). Les ventes sont soumises aux <a href="{url entity='cms' id=3}">Conditions Générales de Vente</a>.</p>
+<p>POWEREXHAUST exerce une activité de vente en ligne de lignes d'échappement et de pièces d'échappement d'occasion pour automobiles (code APE 4532Z - Commerce de détail d'équipements automobiles). Les ventes sont soumises aux <a href="{url entity='cms' id=3}">Conditions Générales de Vente</a>.</p>
 
 <h2>5. Propriété intellectuelle</h2>
 <p>L'ensemble du contenu du site (textes, photographies, illustrations, logos, marques, graphismes, structure, base de données) est la propriété exclusive de POWEREXHAUST, à l'exception des éléments appartenant à des tiers (marques automobiles citées à titre informatif, notamment).</p>
@@ -275,13 +275,13 @@ HTML,
         'html'  => '<p>En naviguant sur fullpowerexhaust.com, vous acceptez l\'utilisation de cookies conformément à la présente politique.</p>'
             . '<h2>Qu\'est-ce qu\'un cookie ?</h2>'
             . '<p>Un cookie est un petit fichier déposé sur votre terminal lors de la visite d\'un site web. Il permet de reconnaître votre navigateur lors de visites ultérieures et d\'améliorer votre expérience.</p>'
-            . '<h2>Cookies essentiels — Toujours actifs</h2>'
+            . '<h2>Cookies essentiels - Toujours actifs</h2>'
             . '<p>Ces cookies sont strictement nécessaires au fonctionnement du site : gestion de session, panier, authentification, sécurité. Ils ne peuvent pas être désactivés.</p>'
             . '<ul><li><strong>Cookies fonctionnels</strong> : actifs en permanence.</li></ul>'
-            . '<h2>Cookies analytiques — Optionnels</h2>'
+            . '<h2>Cookies analytiques - Optionnels</h2>'
             . '<p>Ces cookies nous permettent de mesurer l\'audience du site (pages vues, sources de trafic) via Google Analytics. Les données sont anonymisées.</p>'
             . '<ul><li><strong>Google Analytics</strong> : désactivable à tout moment.</li></ul>'
-            . '<h2>Cookies marketing — Optionnels</h2>'
+            . '<h2>Cookies marketing - Optionnels</h2>'
             . '<p>Ces cookies servent à personnaliser les publicités sur d\'autres sites et à mesurer l\'efficacité de nos campagnes (Meta Pixel, Google Ads).</p>'
             . '<ul><li><strong>Publicité ciblée</strong> : désactivable à tout moment.</li></ul>'
             . '<h2>Gestion de vos préférences</h2>'
@@ -324,7 +324,7 @@ HTML,
             . '<h2>4. Modalités de remboursement</h2>'
             . '<p>Le remboursement est effectué sous 14 jours ouvrés après réception et validation de la pièce retournée, sur le moyen de paiement d\'origine. Les frais de livraison initiaux ne sont pas remboursés, sauf en cas de défaut caché avéré.</p>'
             . '<h2>5. Contact</h2>'
-            . '<p>Pour toute demande : contact@power-exhaust.com — Objet : REMBOURSEMENT + numéro de commande.</p>',
+            . '<p>Pour toute demande : contact@power-exhaust.com - Objet : REMBOURSEMENT + numéro de commande.</p>',
     ],
 
     // ════════════════════════════════════════════════════════════════════
@@ -337,16 +337,16 @@ HTML,
         'html'  => '<h2>1. Procédure obligatoire</h2>'
             . '<p>Tout retour doit être préalablement autorisé par notre service client. Aucun colis non sollicité ne sera accepté. Pour initier un retour :</p>'
             . '<ul>'
-            . '<li><strong>01</strong> — Envoyez un e-mail à contact@power-exhaust.com avec votre numéro de commande et le motif du retour.</li>'
-            . '<li><strong>02</strong> — Attendez notre confirmation et le numéro de retour (RMA) sous 48h ouvrées.</li>'
-            . '<li><strong>03</strong> — Emballez soigneusement la pièce et apposez l\'étiquette de retour fournie.</li>'
-            . '<li><strong>04</strong> — Déposez le colis chez le transporteur indiqué dans les 5 jours suivant l\'obtention du RMA.</li>'
+            . '<li><strong>01</strong> - Envoyez un e-mail à contact@power-exhaust.com avec votre numéro de commande et le motif du retour.</li>'
+            . '<li><strong>02</strong> - Attendez notre confirmation et le numéro de retour (RMA) sous 48h ouvrées.</li>'
+            . '<li><strong>03</strong> - Emballez soigneusement la pièce et apposez l\'étiquette de retour fournie.</li>'
+            . '<li><strong>04</strong> - Déposez le colis chez le transporteur indiqué dans les 5 jours suivant l\'obtention du RMA.</li>'
             . '</ul>'
             . '<h2>2. État de la pièce retournée</h2>'
             . '<p>La pièce doit être retournée dans l\'état exact dans lequel elle a été reçue :</p>'
             . '<ul>'
             . '<li>Non montée, non modifiée, non découpée.</li>'
-            . '<li>Propre — sans graisse supplémentaire ni produits chimiques.</li>'
+            . '<li>Propre - sans graisse supplémentaire ni produits chimiques.</li>'
             . '<li>Emballée de manière à éviter tout dommage lors du transport (mousse, carton renforcé).</li>'
             . '<li>Accompagnée d\'une copie de la facture et du numéro RMA.</li>'
             . '</ul>'
@@ -375,7 +375,7 @@ foreach ($pages as $page) {
             'meta_description' => pSQL($page['desc']),
             'content' => pSQL($page['html'], true),
         ], 'id_cms = ' . $idCms . ' AND id_lang = ' . $idFr);
-        echo "✔ MAJ CMS #{$idCms} — {$page['title']}\n";
+        echo "✔ MAJ CMS #{$idCms} - {$page['title']}\n";
     } else {
         // Création de la page
         $cms = new CMS();
@@ -389,9 +389,9 @@ foreach ($pages as $page) {
         $cms->link_rewrite = [$idFr => $page['slug']];
         $cms->content = [$idFr => $page['html']];
         if ($cms->add()) {
-            echo "✔ Créé CMS #{$cms->id} — {$page['title']}\n";
+            echo "✔ Créé CMS #{$cms->id} - {$page['title']}\n";
         } else {
-            echo "✖ Échec création — {$page['title']}\n";
+            echo "✖ Échec création - {$page['title']}\n";
         }
     }
     $position++;

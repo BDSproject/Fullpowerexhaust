@@ -1,6 +1,6 @@
 <?php
 /**
- * FULLPOWEREXHAUST — complète les traductions manquantes (boutons, libellés,
+ * FULLPOWEREXHAUST - complète les traductions manquantes (boutons, libellés,
  * aria-labels) dans les 4 langues pour les domaines du thème.
  *
  * Usage : php -d memory_limit=768M tools/translate_buttons.php

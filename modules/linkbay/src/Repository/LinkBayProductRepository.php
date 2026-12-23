@@ -78,6 +78,7 @@ final class LinkBayProductRepository
                     `marketplace_id` = "' . pSQL($entity->getMarketplaceId()) . '",
                     `buffer_percent` = ' . $this->quoteNullableFloat($entity->getBufferPercent()) . ',
                     `last_synced_quantity` = ' . (int) $entity->getLastSyncedQuantity() . ',
+                    `last_synced_description` = ' . $this->quoteNullableText($entity->getLastSyncedDescription()) . ',
                     `last_sync_date` = ' . $this->quoteDate($entity->getLastSyncDate()) . ',
                     `sync_status` = "' . pSQL($entity->getSyncStatus()) . '",
                     `base_price` = ' . (float) $entity->getBasePrice() . ',
@@ -97,7 +98,7 @@ final class LinkBayProductRepository
             'INSERT INTO ' . $this->table() . ' (
                 `id_product`, `id_product_attribute`, `ebay_item_id`, `ebay_sku`, `marketplace_id`,
                 `buffer_percent`,
-                `last_synced_quantity`, `last_sync_date`, `sync_status`,
+                `last_synced_quantity`, `last_synced_description`, `last_sync_date`, `sync_status`,
                 `base_price`, `price_currency`, `target_price`, `id_price_rule`, `price_status`,
                 `date_add`, `date_upd`
             ) VALUES (
@@ -108,6 +109,7 @@ final class LinkBayProductRepository
                 "' . pSQL($entity->getMarketplaceId()) . '",
                 ' . $this->quoteNullableFloat($entity->getBufferPercent()) . ',
                 ' . (int) $entity->getLastSyncedQuantity() . ',
+                ' . $this->quoteNullableText($entity->getLastSyncedDescription()) . ',
                 ' . $this->quoteDate($entity->getLastSyncDate()) . ',
                 "' . pSQL($entity->getSyncStatus()) . '",
                 ' . (float) $entity->getBasePrice() . ',
@@ -284,6 +286,19 @@ final class LinkBayProductRepository
     }
 
     /**
+     * Updates the "last synced description" snapshot of a mapping row.
+     */
+    public function updateSyncedDescription(int $id, string $description): bool
+    {
+        return (bool) \Db::getInstance()->execute(
+            'UPDATE ' . $this->table() . ' SET
+                `last_synced_description` = ' . $this->quoteNullableText($description) . ',
+                `date_upd` = "' . pSQL(date('Y-m-d H:i:s')) . '"
+            WHERE `id_linkbay_product` = ' . (int) $id
+        );
+    }
+
+    /**
      * Deletes mapping rows whose eBay item id is no longer present in the given set.
      *
      * @param string[] $keptItemIds
@@ -346,6 +361,14 @@ final class LinkBayProductRepository
     private function quoteNullableInt(?int $value): string
     {
         return $value !== null ? (string) $value : 'NULL';
+    }
+
+    /**
+     * Quotes a nullable text for SQL or returns the literal NULL.
+     */
+    private function quoteNullableText(?string $value): string
+    {
+        return $value !== null ? '"' . pSQL($value) . '"' : 'NULL';
     }
 
     /**

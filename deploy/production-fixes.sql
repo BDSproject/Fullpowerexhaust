@@ -1,6 +1,6 @@
 -- ============================================================================
--- FULLPOWEREXHAUST — corrections à appliquer sur la base de PRODUCTION
--- (O2switch) — phpMyAdmin > base de la boutique > onglet SQL
+-- FULLPOWEREXHAUST - corrections à appliquer sur la base de PRODUCTION
+-- (O2switch) - phpMyAdmin > base de la boutique > onglet SQL
 -- ----------------------------------------------------------------------------
 -- Ces corrections portent sur des DONNÉES (et non sur des fichiers) :
 -- elles sont indispensables pour que les traductions et les visuels corrigés
@@ -71,10 +71,10 @@ UPDATE ps_contact_lang SET name = 'Service client',
 -- ----------------------------------------------------------------------------
 -- 5. Vérification
 -- ----------------------------------------------------------------------------
-SELECT 'Réassurance — icônes corrigées' AS controle, COUNT(*) AS restant
+SELECT 'Réassurance - icônes corrigées' AS controle, COUNT(*) AS restant
   FROM ps_psreassurance WHERE icon LIKE '//modules/%'
 UNION ALL
-SELECT 'Contact — sujet FR', COUNT(*) FROM ps_contact_lang
+SELECT 'Contact - sujet FR', COUNT(*) FROM ps_contact_lang
   WHERE id_contact = 2 AND id_lang = 2 AND name = 'Service client'
 UNION ALL
 SELECT 'Hook en double supprimé', COUNT(*) FROM ps_hook_module mh
@@ -145,7 +145,7 @@ SELECT 'caractéristiques ES/IT en français', COUNT(*)
 -- tous les produits en « Occasion » et on active l'affichage de l'état.
 --
 -- ⚠️ Relancez ces deux UPDATE après chaque import eBay si le module remet
---    l'état des annonces à « Neuf » — ou utilisez :
+--    l'état des annonces à « Neuf » - ou utilisez :
 --        php tools/set_products_used.php
 UPDATE ps_product      SET `condition` = 'used', show_condition = 1;
 UPDATE ps_product_shop SET `condition` = 'used', show_condition = 1;

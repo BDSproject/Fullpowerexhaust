@@ -1,6 +1,6 @@
 <?php
 /**
- * FULLPOWEREXHAUST — génère la barre de filtres du catalogue
+ * FULLPOWEREXHAUST - génère la barre de filtres du catalogue
  * (marque / prix / type de pièce / état) avec filtres combinables.
  *
  * Usage : php -d memory_limit=768M tools/generate_filter_bar.php
@@ -57,8 +57,8 @@ $exhaustBrandOptions = buildFeatureOptions($idExhaustBrand, $langId);
 // ── Template ─────────────────────────────────────────────────────────────────
 $tpl = <<<'TPL'
 {**
- * FULLPOWEREXHAUST — barre de filtres du catalogue.
- * Généré par tools/generate_filter_bar.php — ne pas éditer à la main.
+ * FULLPOWEREXHAUST - barre de filtres du catalogue.
+ * Généré par tools/generate_filter_bar.php - ne pas éditer à la main.
  *}
 <div class="catalog-filterbar">
   <div class="filter-control filter-control--brand">
@@ -93,7 +93,7 @@ __STATES__    </select>
     <label class="filter-control__label" for="filter-price-min">{l s='Prix' d='Shop.Theme.FullPowerExhaust'}</label>
     <div class="filter-control__price">
       <input type="number" id="filter-price-min" class="filter-control__input" placeholder="Min" min="0" step="1">
-      <span class="filter-control__sep">—</span>
+      <span class="filter-control__sep">-</span>
       <input type="number" id="filter-price-max" class="filter-control__input" placeholder="Max" min="0" step="1">
     </div>
   </div>

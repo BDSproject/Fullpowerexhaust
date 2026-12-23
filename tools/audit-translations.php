@@ -1,6 +1,6 @@
 <?php
 /**
- * FULLPOWEREXHAUST — audit des traductions
+ * FULLPOWEREXHAUST - audit des traductions
  * ---------------------------------------------------------------------------
  * Compare les chaînes `{l s='…' d='Domaine'}` présentes dans les templates du
  * thème (et les surcharges de modules) avec les catalogues XLIFF de chaque

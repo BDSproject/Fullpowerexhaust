@@ -1,6 +1,6 @@
 <?php
 /**
- * fastCheckout (Stripe Connect + PayPal Commerce Platform) — module marchand distribué
+ * fastCheckout (Stripe Connect + PayPal Commerce Platform) - module marchand distribué
  * ---------------------------------------------------------------------------
  * Ce module est destiné à être installé chez des marchands. Il est volontairement
  * LÉGER et ne contient AUCUN identifiant de la plateforme :
@@ -39,7 +39,7 @@ class FastCheckout extends PaymentModule
         parent::__construct();
 
         $this->displayName = 'fastCheckout';
-        $this->description = 'Module de paiement ultra-léger, sans friction pour vos clients. CB (Stripe) et PayPal en un clic, aucune configuration technique.';
+        $this->description = 'Module de paiement ultra-léger, sans friction pour vos clients. Carte bancaire (Stripe) en un clic, aucune configuration technique.';
         $this->ps_versions_compliancy = ['min' => '8.0.0', 'max' => '9.99.99'];
         $this->confirmUninstall = $this->l('Désinstaller le module de paiement ?');
     }
@@ -84,14 +84,6 @@ class FastCheckout extends PaymentModule
             $options[] = $cb;
         }
 
-        if ($this->isPayPalConnected()) {
-            $pp = new PaymentOption();
-            $pp->setModuleName($this->name)
-                ->setCallToActionText($this->l('Payer par PayPal'))
-                ->setAction($this->context->link->getModuleLink($this->name, 'validation', ['provider' => 'paypal'], true));
-            $options[] = $pp;
-        }
-
         return $options;
     }
 
@@ -109,7 +101,7 @@ class FastCheckout extends PaymentModule
     {
         $output = '';
 
-        // Retour d'onboarding — Stripe
+        // Retour d'onboarding - Stripe
         $key = (string) Tools::getValue('fastcheckout_merchant_key', '');
         $stripeAccount = (string) Tools::getValue('fastcheckout_stripe_account', '');
         if ($key !== '' && $stripeAccount !== '') {
@@ -119,29 +111,15 @@ class FastCheckout extends PaymentModule
             $output .= $this->displayConfirmation($this->l('Stripe connecté : ') . $stripeAccount);
         }
 
-        // Retour d'onboarding — PayPal
-        $paypalAccount = (string) Tools::getValue('fastcheckout_paypal_account', '');
-        if ($key !== '' && $paypalAccount !== '') {
-            Configuration::updateValue('FASTCHECKOUT_MERCHANT_KEY', $key);
-            Configuration::updateValue('FASTCHECKOUT_PAYPAL_ACCOUNT', $paypalAccount);
-            $this->registerWebhookAndStoreStatus();
-            $output .= $this->displayConfirmation($this->l('PayPal connecté : ') . $paypalAccount);
-        }
-
         // Échec / annulation d'un onboarding
         $error = (string) Tools::getValue('fastcheckout_error', '');
         if ($error !== '') {
-            $output .= $this->displayError($this->l('Connexion non aboutie : ') . $error . ' — vous pouvez réessayer.');
+            $output .= $this->displayError($this->l('Connexion non aboutie : ') . $error . ' - vous pouvez réessayer.');
         }
 
         if (Tools::isSubmit('submitFpeDisconnectStripe')) {
             Configuration::updateValue('FASTCHECKOUT_STRIPE_ACCOUNT', '');
             $output .= $this->displayConfirmation($this->l('Carte bancaire (Stripe) déconnectée.'));
-        }
-
-        if (Tools::isSubmit('submitFpeDisconnectPaypal')) {
-            Configuration::updateValue('FASTCHECKOUT_PAYPAL_ACCOUNT', '');
-            $output .= $this->displayConfirmation($this->l('PayPal déconnecté.'));
         }
 
         if (Tools::isSubmit('submitFpeConfig')) {
@@ -164,19 +142,13 @@ class FastCheckout extends PaymentModule
         $connectStripeUrl = $backendUrl !== ''
             ? rtrim($backendUrl, '/') . '/onboarding/stripe/start?' . http_build_query(['return_url' => $returnUrl, 'merchant_key' => $this->getMerchantKey()])
             : '';
-        $connectPayPalUrl = $backendUrl !== ''
-            ? rtrim($backendUrl, '/') . '/onboarding/paypal/start?' . http_build_query(['return_url' => $returnUrl, 'merchant_key' => $this->getMerchantKey()])
-            : '';
 
         $this->context->smarty->assign([
             'fastcheckout' => [
                 'backend_url' => $backendUrl,
                 'connected_stripe' => $this->isStripeConnected(),
-                'connected_paypal' => $this->isPayPalConnected(),
                 'stripe_account' => $this->getStripeAccountId(),
-                'paypal_account' => $this->getPayPalAccountId(),
                 'connect_stripe_url' => $connectStripeUrl,
-                'connect_paypal_url' => $connectPayPalUrl,
                 'webhook_ok' => Configuration::get('FASTCHECKOUT_WEBHOOK_OK') === '1',
                 'awaiting_state' => (int) Configuration::get('FASTCHECKOUT_AWAITING_STATE'),
                 'order_states' => OrderState::getOrderStates((int) $this->context->language->id),

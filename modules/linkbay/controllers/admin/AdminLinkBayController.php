@@ -24,6 +24,8 @@ use LinkBay\Repository\LinkBayLogRepository;
 use LinkBay\Repository\LinkBayPriceRuleRepository;
 use LinkBay\Repository\LinkBayProductRepository;
 use LinkBay\Service\EbayApiClient;
+use LinkBay\Service\EbayProductMapper;
+use LinkBay\Service\ImportManager;
 use LinkBay\Service\PriceRuleEngine;
 use LinkBay\Service\TokenStorage;
 
@@ -93,6 +95,8 @@ class AdminLinkBayController extends ModuleAdminController
             $this->handleApplyPriceRulesNow();
         } elseif (Tools::isSubmit('delete_category_map')) {
             $this->handleDeleteCategoryMap();
+        } elseif (Tools::isSubmit('linkbay_remove_demo')) {
+            $this->handleRemoveDemoProducts();
         } elseif (Tools::isSubmit('linkbay_clear_logs')) {
             $this->handleClearLogs();
         }
@@ -136,10 +140,20 @@ class AdminLinkBayController extends ModuleAdminController
         Configuration::updateValue(Config::DEFAULT_CATEGORY, (string) (int) Tools::getValue('default_category', 0));
         Configuration::updateValue(Config::SYNC_FREQUENCY, (string) max(1, (int) Tools::getValue('sync_frequency', 15)));
         Configuration::updateValue(Config::AUTO_IMPORT, (string) (int) Tools::getValue('auto_import', 0));
+        $wasDemoMode = (string) Configuration::get(Config::DEMO_MODE) === '1';
         Configuration::updateValue(Config::DEMO_MODE, (string) (int) Tools::getValue('demo_mode', 0));
         Configuration::updateValue(Config::ORDER_IMPORT, (string) (int) Tools::getValue('order_import', 0));
         Configuration::updateValue(Config::ORDER_STATE, (string) (int) Tools::getValue('order_state', 2));
         Configuration::updateValue(Config::ORDER_PAYMENT, trim((string) Tools::getValue('order_payment', 'eBay')));
+
+        // Leaving the demo mode removes the simulated products automatically,
+        // so they never stay in the catalog of a real connection.
+        if ($wasDemoMode && (string) Configuration::get(Config::DEMO_MODE) !== '1') {
+            $removed = $this->importManager()->removeDemoImports();
+            if ($removed > 0) {
+                $this->confirmations[] = $this->translate('Demo products removed (%count%).', ['%count%' => $removed]);
+            }
+        }
 
         $this->confirmations[] = $this->translate('Settings saved.');
     }
@@ -459,11 +473,38 @@ class AdminLinkBayController extends ModuleAdminController
         $this->confirmations[] = $this->translate('Logs cleared.');
     }
 
+    /**
+     * Removes the products imported from the simulated demo catalog.
+     */
+    private function handleRemoveDemoProducts(): void
+    {
+        if (!$this->checkCsrf()) {
+            return;
+        }
+
+        $removed = $this->importManager()->removeDemoImports();
+
+        if ($removed > 0) {
+            $this->confirmations[] = $this->translate('Demo products removed (%count%).', ['%count%' => $removed]);
+        } else {
+            $this->confirmations[] = $this->translate('No demo product to remove.');
+        }
+    }
+
+    private function importManager(): ImportManager
+    {
+        return new ImportManager(
+            new EbayApiClient(new TokenStorage()),
+            new EbayProductMapper(),
+            new LinkBayProductRepository(),
+            new LinkBayLogRepository(),
+            new LinkBayCategoryMapRepository()
+        );
+    }
+
     private function checkCsrf(): bool
     {
-        $token = (string) Tools::getValue('linkbay_token', '');
-
-        if ($token !== '' && hash_equals((string) Tools::getAdminTokenLite('AdminLinkBay'), $token)) {
+        if ($this->checkToken()) {
             return true;
         }
 
@@ -480,13 +521,15 @@ class AdminLinkBayController extends ModuleAdminController
         $client = new EbayApiClient(new TokenStorage());
         $idLang = (int) $this->context->language->id;
         $cronToken = (string) Configuration::get(Config::CRON_TOKEN);
+        $apiStatus = $this->getApiStatus($client);
 
         return [
             'controller_link' => $this->context->link->getAdminLink('AdminLinkBay'),
-            'csrf_token' => (string) Tools::getAdminTokenLite('AdminLinkBay'),
-            'is_connected' => $client->isAuthenticated(),
+            'csrf_token' => (string) $this->token,
+            'is_connected' => $client->isAuthenticated() && $apiStatus['ok'],
             'has_credentials' => $client->isConfigured(),
             'demo_mode' => (string) Configuration::get(Config::DEMO_MODE) === '1',
+            'shop_maintenance' => (string) Configuration::get('PS_SHOP_ENABLE') !== '1',
             'ebay_username' => (string) Configuration::get(Config::EBAY_USERNAME),
             'tax_rule' => (int) Configuration::get(Config::TAX_RULE),
             'tax_rule_options' => $this->getTaxRuleOptions(),
@@ -516,6 +559,30 @@ class AdminLinkBayController extends ModuleAdminController
             'logs' => $this->getLogs(),
             'labels' => $this->getLabels(),
         ];
+    }
+
+    /**
+     * Reports whether the eBay connection actually works, without throwing.
+     *
+     * @return array{ok: bool}
+     */
+    private function getApiStatus(EbayApiClient $client): array
+    {
+        if (!$client->isAuthenticated()) {
+            return ['ok' => false];
+        }
+
+        // A token that is still valid locally is healthy: no network call.
+        if ((int) Configuration::get(Config::TOKEN_EXPIRES_AT) > time() + 60) {
+            return ['ok' => true];
+        }
+
+        // Expired (or expiring) token: let eBay refresh and validate it.
+        try {
+            return ['ok' => $client->testConnection()];
+        } catch (Throwable $e) {
+            return ['ok' => false];
+        }
     }
 
     /**
@@ -834,10 +901,13 @@ class AdminLinkBayController extends ModuleAdminController
             'demo_mode' => $this->translate('Demo mode'),
             'demo_mode_help' => $this->translate('Enable this to test the module with simulated eBay data (fake listings, categories and stock). No eBay account or credentials required. Disable it to connect your real eBay account.'),
             'demo_active' => $this->translate('Demo mode is active: the module is using simulated eBay data. Disable it in the settings to connect your real eBay account.'),
+            'maintenance_warning' => $this->translate('Your shop is in maintenance mode: the eBay connection cannot be set up while it is active. Disable maintenance mode (Shop Parameters → General → Maintenance) before clicking "Connect to eBay".'),
             'setup_title' => $this->translate('Ready in 1 click:'),
             'setup_step1' => $this->translate('Click "Connect to eBay" and authorize your seller account.'),
-            'setup_step2' => $this->translate('Done — everything else is pre-configured: listings, stock, prices and orders sync automatically.'),
-            'demo_hint' => $this->translate('Testing without an eBay account? Enable "Demo mode" below to explore every feature with simulated data — no credentials required.'),
+            'setup_step2' => $this->translate('Done - everything else is pre-configured: listings, stock, prices and orders sync automatically.'),
+            'demo_hint' => $this->translate('Testing without an eBay account? Enable "Demo mode" below to explore every feature with simulated data - no credentials required.'),
+            'remove_demo' => $this->translate('Remove demo products'),
+            'remove_demo_help' => $this->translate('Deletes the products that were imported from the simulated demo catalog (real eBay products are never touched).'),
             'support_contact' => $this->translate('Support'),
             'support_help' => $this->translate('Need help? Contact us through the PrestaShop Addons support.'),
             'compat' => $this->translate('Compatibility & conflicts'),
@@ -855,7 +925,7 @@ class AdminLinkBayController extends ModuleAdminController
             'test' => $this->translate('Test connection'),
             'api_settings' => $this->translate('eBay API settings'),
             'ebay_username' => $this->translate('eBay username'),
-            'ebay_username_help' => $this->translate('Your eBay seller username, used to fetch your active listings. It is detected automatically from your first eBay order — leave it empty if you are not sure.'),
+            'ebay_username_help' => $this->translate('Your eBay seller username, used to fetch your active listings. It is detected automatically from your first eBay order - leave it empty if you are not sure.'),
             'tax_rule' => $this->translate('Tax rule for imported products'),
             'tax_rule_help' => $this->translate('eBay prices include taxes; the module converts them to the tax-excluded price used by PrestaShop. Leave "No tax rule" to import prices as-is.'),
             'site_id' => $this->translate('eBay marketplaces'),
@@ -865,10 +935,11 @@ class AdminLinkBayController extends ModuleAdminController
             'default_category' => $this->translate('Default PrestaShop category'),
             'sync_frequency' => $this->translate('Cron frequency (minutes)'),
             'auto_import' => $this->translate('Enable automatic import'),
+            'import_duration' => $this->translate('The import can take several minutes depending on the number of products (5 minutes or more - over 2 hours for some shops with more than 500 products).'),
             'order_import' => $this->translate('Import eBay orders'),
             'order_import_help' => $this->translate('The cron recreates your eBay orders in PrestaShop (customer, address, products) and marks them as paid, since the payment already happened on eBay.'),
             'order_state' => $this->translate('Order status for imported orders'),
-            'order_state_help' => $this->translate('The status assigned to imported orders — by default the "paid, awaiting shipment" state of your shop (payment accepted).'),
+            'order_state_help' => $this->translate('The status assigned to imported orders - by default the "paid, awaiting shipment" state of your shop (payment accepted).'),
             'order_payment' => $this->translate('Fallback payment label'),
             'order_payment_help' => $this->translate('Recorded automatically per marketplace (EBAY.FR, EBAY.IT, EBAY.COM…). This value is used only when the marketplace cannot be detected.'),
             'cron' => $this->translate('Cron'),
@@ -888,7 +959,7 @@ class AdminLinkBayController extends ModuleAdminController
             'buffer_percentage' => $this->translate('Percentage of the stock to send'),
             'buffer_fixed' => $this->translate('Fixed quantity to keep in reserve'),
             'buffer_value' => $this->translate('Value (% or quantity)'),
-            'buffer_per_product' => $this->translate('Per-product buffer (% of the stock to send — empty = use the default)'),
+            'buffer_per_product' => $this->translate('Per-product buffer (% of the stock to send - empty = use the default)'),
             'buffer_save' => $this->translate('Save buffers'),
             'price_rules' => $this->translate('Competitive price rules (dynamic pricing)'),
             'price_rules_help' => $this->translate('Adjust the eBay price automatically according to your stock. Example: if the stock is above 50, lower the price by 5% to sell off; if the stock is below 5, raise it by 10% to maximize your margin on scarcity.'),
@@ -940,17 +1011,6 @@ class AdminLinkBayController extends ModuleAdminController
     private function translate(string $id, array $parameters = []): string
     {
         return parent::trans($id, $parameters, 'Modules.Linkbay.Admin');
-    }
-
-    /**
-     * Reads a module configuration value, falling back to the install default
-     * so that shops upgraded without a reinstall keep working.
-     */
-    private function configValue(string $key): string
-    {
-        $value = (string) Configuration::get($key);
-
-        return $value !== '' ? $value : (string) (Config::DEFAULTS[$key] ?? '');
     }
 
     /**

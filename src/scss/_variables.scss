@@ -1,5 +1,5 @@
 // ============================================================================
-// FULLPOWEREXHAUST — Design System (variables)
+// FULLPOWEREXHAUST - Design System (variables)
 // Surcharge des variables Bootstrap 5.3 + tokens de marque.
 // ============================================================================
 
@@ -99,7 +99,7 @@
   // Cases à cocher / boutons radio : Bootstrap 5.3 lit --bs-form-check-bg
   // (les anciens noms --bs-form-check-input-bg / -border n'existent pas et
   // n'avaient donc aucun effet). Fond blanc pour rester visibles sur le thème
-  // sombre — cf. _forms.scss.
+  // sombre - cf. _forms.scss.
   --bs-form-check-bg:          #ffffff;
   --bs-input-placeholder-color: rgba(136, 136, 136, 0.55);
   --bs-input-focus-border-color: var(--fpe-primary);

@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * FULLPOWEREXHAUST — reproduction du tunnel de commande (headless Chrome/CDP)
+ * FULLPOWEREXHAUST - reproduction du tunnel de commande (headless Chrome/CDP)
  *
  * Ajoute un produit au panier, déroule les étapes du checkout jusqu'au
  * paiement, puis :

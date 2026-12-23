@@ -2,7 +2,7 @@
     "name": "linkbay/linkbay",
     "description": "Connects PrestaShop to eBay: import active listings and synchronize stock bidirectionally.",
     "type": "prestashop-module",
-    "version": "1.0.0",
+    "version": "1.3.2",
     "license": "AFL-3.0",
     "authors": [
         {

@@ -1,4 +1,4 @@
-# Clause contractuelle — Rémunération Beassisted (commission fastCheckout)
+# Clause contractuelle - Rémunération Beassisted (commission fastCheckout)
 
 > Modèle à intégrer au contrat de prestation / aux CGV entre **Beassisted** et
 > chaque **Marchand** utilisateur de la solution « fastCheckout ».
@@ -67,7 +67,7 @@ des commissions prélevées sur une période donnée.
 ## 6. Frais du processeur de paiement
 
 Les frais de traitement facturés par Stripe et PayPal sont **distincts** de la
-commission Beassisted. Ils sont supportés par `[le Marchand / Beassisted —
+commission Beassisted. Ils sont supportés par `[le Marchand / Beassisted -
 à préciser]` selon les conditions communiquées lors de la souscription.
 
 ## 7. Facturation

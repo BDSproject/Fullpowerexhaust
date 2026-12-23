@@ -1,6 +1,6 @@
 <?php
 /**
- * FULLPOWEREXHAUST — état « Occasion » sur toutes les fiches produit
+ * FULLPOWEREXHAUST - état « Occasion » sur toutes les fiches produit
  * ---------------------------------------------------------------------------
  * Le badge « Neuf » affiché par défaut est le flag `new` de PrestaShop
  * (« produit ajouté récemment »), indépendant de l'état réel du produit.

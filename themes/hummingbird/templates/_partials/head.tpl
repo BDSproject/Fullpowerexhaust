@@ -6,40 +6,9 @@
   <meta charset="utf-8">
 {/block}
 
-{* Détection de la langue du navigateur → redirection vers la langue du visiteur *}
-<script>
-(function () {
-  try {
-    if (document.cookie.indexOf('fpe_lang_detected=') !== -1) { return; }
-    document.cookie = 'fpe_lang_detected=1; max-age=31536000; path=/';
-
-    var current = '{$language.iso_code}';
-    var prefixes = { fr: '', en: '/en', es: '/es', it: '/it' };
-
-    var detected = null;
-    var browserLangs = (navigator.languages && navigator.languages.length) ? navigator.languages : [navigator.language || navigator.userLanguage || 'fr'];
-    for (var i = 0; i < browserLangs.length; i++) {
-      var l = String(browserLangs[i] || '').toLowerCase().split('-')[0];
-      if (typeof prefixes[l] !== 'undefined') { detected = l; break; }
-    }
-    if (!detected || detected === current) { return; }
-
-    var path = window.location.pathname;
-    var curPrefix = prefixes[current] || '';
-    if (curPrefix && path.indexOf(curPrefix + '/') === 0) {
-      path = path.substring(curPrefix.length) || '/';
-    } else if (curPrefix && path === curPrefix) {
-      path = '/';
-    }
-    var newPrefix = prefixes[detected] || '';
-    var target = newPrefix + path;
-    if (target.charAt(0) !== '/') { target = '/' + target; }
-
-    window.location.replace(target + window.location.search);
-  } catch (e) {}
-})();
-</script>
-
+{* Pas de redirection automatique de langue (ni par navigateur, ni par IP/cookie) :
+   chaque version a son URL distincte, et l'utilisateur change de langue via
+   les liens visibles / le sélecteur. *}
 {block name='head_ie_compatibility'}
   <meta http-equiv="x-ua-compatible" content="ie=edge">
 {/block}
@@ -66,9 +35,17 @@
   {/if}
 
   {block name='head_hreflang'}
+    {* hreflang : codes de langue génériques (en, fr, es, it) car une seule version
+       par langue (pas de variante régionale) + x-default -> version française
+       (langue par défaut de la boutique). URLs absolues, self inclus, réciproques. *}
     {foreach from=$urls.alternative_langs item=pageUrl key=code}
-      <link rel="alternate" href="{$pageUrl}" hreflang="{$code}">
+      {assign var='hreflangCode' value=$code|substr:0:2}
+      <link rel="alternate" href="{$pageUrl}" hreflang="{$hreflangCode}">
+      {if $hreflangCode == 'fr'}{assign var='hreflangDefault' value=$pageUrl}{/if}
     {/foreach}
+    {if isset($hreflangDefault)}
+      <link rel="alternate" href="{$hreflangDefault}" hreflang="x-default">
+    {/if}
   {/block}
 
   {block name='head_microdata'}
@@ -100,7 +77,7 @@
 {/block}
 
 {block name='head_fonts'}
-  {* FULLPOWEREXHAUST — polices du design system (Outfit + Barlow Condensed) *}
+  {* FULLPOWEREXHAUST - polices du design system (Outfit + Barlow Condensed) *}
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@400;600;700;800&family=Outfit:wght@300;400;500;600&display=swap">
@@ -120,7 +97,7 @@
 
 {block name='stylesheets'}
   {include file='_partials/stylesheets.tpl' stylesheets=$stylesheets}
-  {* FULLPOWEREXHAUST — custom.css est chargé ici, en direct, et NON via le
+  {* FULLPOWEREXHAUST - custom.css est chargé ici, en direct, et NON via le
      bundle CCC : le nom du bundle ne change pas quand le contenu d'un fichier
      change (le hash dépend de la LISTE des fichiers), ce qui obligeait à vider
      le cache après chaque modification. En direct, le navigateur récupère

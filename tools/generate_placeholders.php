@@ -1,6 +1,6 @@
 <?php
 /**
- * FULLPOWEREXHAUST — visuels par défaut (« Aucune image disponible ») au thème sombre
+ * FULLPOWEREXHAUST - visuels par défaut (« Aucune image disponible ») au thème sombre
  * ---------------------------------------------------------------------------
  * PrestaShop fournit des visuels de remplacement BLANCS. Sur un thème sombre,
  * chaque produit ou catégorie sans photo affichait donc un grand rectangle

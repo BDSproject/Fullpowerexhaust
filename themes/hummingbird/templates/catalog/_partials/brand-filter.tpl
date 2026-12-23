@@ -1,6 +1,6 @@
 {**
- * FULLPOWEREXHAUST — filtre par marque (liste déroulante).
- * Généré par tools/setup_moto_catalog.php — ne pas éditer à la main.
+ * FULLPOWEREXHAUST - filtre par marque (liste déroulante).
+ * Généré par tools/setup_moto_catalog.php - ne pas éditer à la main.
  *}
 <div class="brand-filter">
   <label class="brand-filter__label" for="brand-filter-select">{l s='Marque' d='Shop.Theme.Catalog'}</label>

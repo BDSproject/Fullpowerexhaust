@@ -2,7 +2,7 @@
  * For the full copyright and license information, please view the LICENSE
  * file that was distributed with this source code.
  *
- * FULLPOWEREXHAUST — header fidèle au modèle Figma.
+ * FULLPOWEREXHAUST - header fidèle au modèle Figma.
  * Structure BEM : .site-header · .site-header__inner · .site-header__logo ·
  * .site-header__nav · .site-header__link · .site-header__actions
  *}
@@ -44,7 +44,7 @@
 
         <a
           class="site-header__link{if in_array($page.page_name, ['category', 'new-products', 'best-sales', 'prices-drop', 'search'])} site-header__link--active{/if}"
-          href="{$urls.pages.new_products}"
+          href="{$urls.base_url}6-echappements-moto"
         >{l s='Catalogue' d='Shop.Theme.FullPowerExhaust'}</a>
 
         <a
@@ -56,7 +56,7 @@
       {* ── Actions (droite) : menu mobile + recherche + compte + panier ── *}
       <div class="site-header__actions">
 
-        {* Burger mobile (ouvre le menu offcanvas) — visible sur mobile uniquement *}
+        {* Burger mobile (ouvre le menu offcanvas) - visible sur mobile uniquement *}
         <button
           class="site-header__burger"
           type="button"
@@ -86,7 +86,7 @@
           data-bs-toggle="offcanvas"
           data-bs-target="#siteHeaderMobileMenu"
           aria-controls="siteHeaderMobileMenu"
-          aria-label="{l s='Change language' d='Shop.Theme.Global'} — {$language.name}"
+          aria-label="{l s='Change language' d='Shop.Theme.Global'} - {$language.name}"
           title="{$language.name}"
         >
           {if $language.iso_code == 'en'}🇬🇧{elseif $language.iso_code == 'fr'}🇫🇷{elseif $language.iso_code == 'es'}🇪🇸{elseif $language.iso_code == 'it'}🇮🇹{else}🌐{/if}
@@ -136,7 +136,7 @@
 
       <nav class="site-header__offcanvas-nav" aria-label="{l s='Main navigation' d='Shop.Theme.Global'}">
         <a class="site-header__link{if $page.page_name == 'index'} site-header__link--active{/if}" href="{$urls.base_url}">{l s='Accueil' d='Shop.Theme.FullPowerExhaust'}</a>
-        <a class="site-header__link{if in_array($page.page_name, ['category', 'new-products', 'best-sales', 'prices-drop', 'search'])} site-header__link--active{/if}" href="{$urls.pages.new_products}">{l s='Catalogue' d='Shop.Theme.FullPowerExhaust'}</a>
+        <a class="site-header__link{if in_array($page.page_name, ['category', 'new-products', 'best-sales', 'prices-drop', 'search'])} site-header__link--active{/if}" href="{$urls.base_url}6-echappements-moto">{l s='Catalogue' d='Shop.Theme.FullPowerExhaust'}</a>
         <a class="site-header__link{if $page.page_name == 'contact'} site-header__link--active{/if}" href="{$urls.pages.contact}">{l s='Contact' d='Shop.Theme.FullPowerExhaust'}</a>
         {* Compte : masqué du header sur mobile, il reste accessible ici. *}
         {if isset($customer) && $customer.is_logged}
@@ -166,7 +166,7 @@
             {elseif $iso == 'it'}{assign var='langFlag' value='🇮🇹'}
             {else}{assign var='langFlag' value='🌐'}{/if}
             <a href="{$pageUrl}"
-               hreflang="{$code}"
+               hreflang="{$iso}"
                {if $iso == $language.iso_code}class="is-active" aria-current="true"{/if}>
               {$langFlag} {$langLabel}
             </a>

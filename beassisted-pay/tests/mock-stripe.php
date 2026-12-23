@@ -1,6 +1,6 @@
 <?php
 /**
- * Mock Stripe — serveur de test pour l'intégration Beassisted Pay.
+ * Mock Stripe - serveur de test pour l'intégration Beassisted Pay.
  * Simule les endpoints utilisés par le backend, sans compte Stripe réel.
  *
  * Endpoints simulés :

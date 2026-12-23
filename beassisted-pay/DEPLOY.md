@@ -1,4 +1,4 @@
-# Beassisted Pay — Guide de mise en production (Stripe + PayPal)
+# Beassisted Pay - Guide de mise en production (Stripe + PayPal)
 
 Ce guide couvre, dans l'ordre, tout ce qu'il faut faire **une seule fois** côté
 Beassisted pour mettre la plateforme en service (deux processeurs en parallèle),

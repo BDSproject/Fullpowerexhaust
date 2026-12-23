@@ -1,6 +1,6 @@
 <?php
 /**
- * FULLPOWEREXHAUST — passe le catalogue en mode « marques moto ».
+ * FULLPOWEREXHAUST - passe le catalogue en mode « marques moto ».
  *
  * Ce script :
  *   1. supprime les anciennes marques auto (BMW, Audi…) ;
@@ -23,17 +23,17 @@ require_once __DIR__ . '/../config/config.inc.php';
 $brands = [
     // Japon
     'Honda', 'Yamaha', 'Suzuki', 'Kawasaki',
-    // Europe — Italie
+    // Europe - Italie
     'Ducati', 'Aprilia', 'Moto Guzzi', 'Piaggio', 'Vespa', 'MV Agusta',
     'Benelli', 'Moto Morini', 'Bimota', 'Beta', 'Cagiva', 'Gilera',
     'Laverda', 'FB Mondial', 'Italjet', 'Lambretta', 'Malaguti', 'Fantic',
     'SWM', 'Garelli', 'Morbidelli', 'Paton', 'Magni', 'Vyrus',
-    // Europe — Espagne
+    // Europe - Espagne
     'Gas Gas', 'Rieju', 'Montesa', 'Ossa', 'Bultaco', 'Derbi',
-    // Europe — Autriche / Allemagne
+    // Europe - Autriche / Allemagne
     'KTM', 'Husqvarna', 'BMW Motorrad', 'Sachs', 'Zündapp', 'Kreidler',
     'Maico', 'Hercules', 'Horex', 'NSU',
-    // Europe — France
+    // Europe - France
     'Sherco', 'Peugeot Motocycles', 'Mash', 'Orcal', 'Voxan',
     // Royaume-Uni
     'Triumph', 'Norton', 'BSA', 'CCM', 'AJS', 'Matchless', 'Ariel',
@@ -102,8 +102,8 @@ foreach ($manufacturers as $m) {
 
 $tpl = <<<TPL
 {**
- * FULLPOWEREXHAUST — filtre par marque (liste déroulante).
- * Généré par tools/setup_moto_catalog.php — ne pas éditer à la main.
+ * FULLPOWEREXHAUST - filtre par marque (liste déroulante).
+ * Généré par tools/setup_moto_catalog.php - ne pas éditer à la main.
  *}
 <div class="brand-filter">
   <label class="brand-filter__label" for="brand-filter-select">{l s='Marque' d='Shop.Theme.Catalog'}</label>

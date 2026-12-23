@@ -70,6 +70,24 @@ final class DemoData
     }
 
     /**
+     * Whether the item id belongs to the simulated demo catalog.
+     *
+     * Used to identify (and remove) the fake products that were imported
+     * while the demo mode was active - real eBay items never match.
+     */
+    public static function isDemoItemId(string $itemId): bool
+    {
+        foreach (self::catalog() as $item) {
+            if ((string) ($item['item_id'] ?? '') === $itemId
+                || (string) ($item['legacy_item_id'] ?? '') === $itemId) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
      * @return array<int|string, array<string, string|int>> category id => node (id, name, parent)
      */
     public static function tree(): array
@@ -208,7 +226,7 @@ final class DemoData
 
     private static function description(string $title): string
     {
-        return '<p>' . $title . ' — article de démonstration LinkBay.</p>'
+        return '<p>' . $title . ' - article de démonstration LinkBay.</p>'
             . '<p>Excellente qualité, expédié sous 24 h ouvrées. Cet article fictif sert à illustrer '
             . 'l\'import, la synchronisation de stock et les prix dynamiques du module.</p>'
             . '<p><strong>Caractéristiques :</strong> matériaux durables, finitions soignées, garanti.</p>';

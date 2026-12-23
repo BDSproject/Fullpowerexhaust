@@ -1,6 +1,6 @@
 <?php
 /**
- * FULLPOWEREXHAUST — audit des adresses e-mail du site
+ * FULLPOWEREXHAUST - audit des adresses e-mail du site
  * ---------------------------------------------------------------------------
  * Recense toutes les adresses présentes dans la base et dans les fichiers du
  * thème, et signale celles qui diffèrent de l'adresse officielle.

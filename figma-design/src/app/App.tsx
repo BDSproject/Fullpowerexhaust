@@ -42,16 +42,16 @@ interface Order {
 }
 
 const MOCK_ORDERS: Order[] = [
-  { id: "PE-2025-001", client: "Marie Dupont", email: "marie.dupont@gmail.com", phone: "06 12 34 56 78", product: "BMW Série 3 E90 — Ligne arrière", brand: "BMW", amount: 185, date: "2025-06-14", status: "delivered", address: "12 rue des Lilas, 75011 Paris" },
-  { id: "PE-2025-002", client: "Thomas Bernard", email: "t.bernard@hotmail.com", phone: "07 98 76 54 32", product: "Audi A4 B8 2.0 TDI — Ligne complète", brand: "Audi", amount: 220, date: "2025-06-16", status: "shipped", address: "7 avenue Foch, 69006 Lyon" },
-  { id: "PE-2025-003", client: "Lucas Martin", email: "lucas.martin@outlook.fr", phone: "06 55 44 33 22", product: "Volkswagen Golf VI — Ligne sport inox", brand: "Volkswagen", amount: 165, date: "2025-06-17", status: "processing", address: "34 bd Gambetta, 33000 Bordeaux" },
-  { id: "PE-2025-004", client: "Camille Moreau", email: "camille.moreau@free.fr", phone: "06 71 82 93 04", product: "Peugeot 308 II — Silencieux arrière", brand: "Peugeot", amount: 95, date: "2025-06-18", status: "pending", address: "9 rue du Port, 44000 Nantes" },
-  { id: "PE-2025-005", client: "Antoine Roux", email: "a.roux@gmail.com", phone: "07 34 56 78 90", product: "Mercedes Classe C W204 — Double sortie", brand: "Mercedes", amount: 210, date: "2025-06-19", status: "pending", address: "22 allée des Roses, 31000 Toulouse" },
-  { id: "PE-2025-006", client: "Sophie Lefevre", email: "sophie.l@gmail.com", phone: "06 91 23 45 67", product: "Renault Mégane III — Ligne complète", brand: "Renault", amount: 120, date: "2025-06-20", status: "shipped", address: "5 rue Pasteur, 13008 Marseille" },
-  { id: "PE-2025-007", client: "Nicolas Petit", email: "nico.petit@yahoo.fr", phone: "07 12 34 56 78", product: "Ford Focus MK3 — Pot central + arrière", brand: "Ford", amount: 85, date: "2025-06-21", status: "processing", address: "18 cours de la Marne, 33000 Bordeaux" },
-  { id: "PE-2025-008", client: "Emma Dubois", email: "emma.d@hotmail.com", phone: "06 45 67 89 01", product: "Audi A3 8P — Ligne inox sportive", brand: "Audi", amount: 190, date: "2025-06-22", status: "pending", address: "3 impasse du Moulin, 59000 Lille" },
-  { id: "PE-2025-009", client: "Julien Simon", email: "julien.simon@gmail.com", phone: "06 78 90 12 34", product: "BMW Série 3 E90 — Ligne arrière", brand: "BMW", amount: 185, date: "2025-06-23", status: "cancelled", address: "11 rue Jean Jaurès, 67000 Strasbourg" },
-  { id: "PE-2025-010", client: "Chloé Laurent", email: "chloe.l@gmail.com", phone: "07 56 78 90 12", product: "Volkswagen Golf VI — Ligne sport inox", brand: "Volkswagen", amount: 165, date: "2025-06-24", status: "pending", address: "29 rue des Martyrs, 75009 Paris" },
+  { id: "PE-2025-001", client: "Marie Dupont", email: "marie.dupont@gmail.com", phone: "06 12 34 56 78", product: "BMW Série 3 E90 - Ligne arrière", brand: "BMW", amount: 185, date: "2025-06-14", status: "delivered", address: "12 rue des Lilas, 75011 Paris" },
+  { id: "PE-2025-002", client: "Thomas Bernard", email: "t.bernard@hotmail.com", phone: "07 98 76 54 32", product: "Audi A4 B8 2.0 TDI - Ligne complète", brand: "Audi", amount: 220, date: "2025-06-16", status: "shipped", address: "7 avenue Foch, 69006 Lyon" },
+  { id: "PE-2025-003", client: "Lucas Martin", email: "lucas.martin@outlook.fr", phone: "06 55 44 33 22", product: "Volkswagen Golf VI - Ligne sport inox", brand: "Volkswagen", amount: 165, date: "2025-06-17", status: "processing", address: "34 bd Gambetta, 33000 Bordeaux" },
+  { id: "PE-2025-004", client: "Camille Moreau", email: "camille.moreau@free.fr", phone: "06 71 82 93 04", product: "Peugeot 308 II - Silencieux arrière", brand: "Peugeot", amount: 95, date: "2025-06-18", status: "pending", address: "9 rue du Port, 44000 Nantes" },
+  { id: "PE-2025-005", client: "Antoine Roux", email: "a.roux@gmail.com", phone: "07 34 56 78 90", product: "Mercedes Classe C W204 - Double sortie", brand: "Mercedes", amount: 210, date: "2025-06-19", status: "pending", address: "22 allée des Roses, 31000 Toulouse" },
+  { id: "PE-2025-006", client: "Sophie Lefevre", email: "sophie.l@gmail.com", phone: "06 91 23 45 67", product: "Renault Mégane III - Ligne complète", brand: "Renault", amount: 120, date: "2025-06-20", status: "shipped", address: "5 rue Pasteur, 13008 Marseille" },
+  { id: "PE-2025-007", client: "Nicolas Petit", email: "nico.petit@yahoo.fr", phone: "07 12 34 56 78", product: "Ford Focus MK3 - Pot central + arrière", brand: "Ford", amount: 85, date: "2025-06-21", status: "processing", address: "18 cours de la Marne, 33000 Bordeaux" },
+  { id: "PE-2025-008", client: "Emma Dubois", email: "emma.d@hotmail.com", phone: "06 45 67 89 01", product: "Audi A3 8P - Ligne inox sportive", brand: "Audi", amount: 190, date: "2025-06-22", status: "pending", address: "3 impasse du Moulin, 59000 Lille" },
+  { id: "PE-2025-009", client: "Julien Simon", email: "julien.simon@gmail.com", phone: "06 78 90 12 34", product: "BMW Série 3 E90 - Ligne arrière", brand: "BMW", amount: 185, date: "2025-06-23", status: "cancelled", address: "11 rue Jean Jaurès, 67000 Strasbourg" },
+  { id: "PE-2025-010", client: "Chloé Laurent", email: "chloe.l@gmail.com", phone: "07 56 78 90 12", product: "Volkswagen Golf VI - Ligne sport inox", brand: "Volkswagen", amount: 165, date: "2025-06-24", status: "pending", address: "29 rue des Martyrs, 75009 Paris" },
 ];
 
 const STATUS_LABELS: Record<OrderStatus, string> = {
@@ -241,7 +241,7 @@ function ProductCard({
       <div className="overflow-hidden aspect-[4/3] bg-muted">
         <img
           src={product.img}
-          alt={`${product.brand} ${product.model} — ${product.piece}`}
+          alt={`${product.brand} ${product.model} - ${product.piece}`}
           className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
         />
       </div>
@@ -300,10 +300,10 @@ function HomePage({ setPage }: { setPage: (p: Page) => void }) {
       <section className="relative w-full" style={{ height: "100svh", minHeight: "520px" }}>
         <ImageWithFallback
           src={newHero}
-          alt="FullPowerExhaust — Spécialiste de l'échappement performance"
+          alt="FullPowerExhaust - Spécialiste de l'échappement performance"
           className="absolute inset-0 w-full h-full object-cover"
         />
-        {/* Gradient scrim — left dark, fades right */}
+        {/* Gradient scrim - left dark, fades right */}
         <div className="absolute inset-0" style={{ background: "linear-gradient(to right, rgba(13,13,13,0.92) 0%, rgba(13,13,13,0.75) 40%, rgba(13,13,13,0.2) 70%, transparent 100%)" }} />
         {/* Bottom fade to page background */}
         <div className="absolute inset-x-0 bottom-0 h-32" style={{ background: "linear-gradient(to top, #0d0d0d, transparent)" }} />
@@ -438,7 +438,7 @@ function HomePage({ setPage }: { setPage: (p: Page) => void }) {
               VOUS NE TROUVEZ PAS VOTRE MARQUE ?
             </h2>
             <p className="text-muted-foreground text-sm mt-2">
-              Contactez-nous — nous sourçons pour toutes les
+              Contactez-nous - nous sourçons pour toutes les
               marques européennes et asiatiques.
             </p>
           </div>
@@ -685,7 +685,7 @@ function CatalogPage() {
             onChange={(e) => setFilters((p) => ({ ...p, priceMin: e.target.value }))}
             className="w-full bg-input-background border border-border px-2 py-1.5 text-xs text-foreground focus:outline-none focus:border-primary transition-colors"
           />
-          <span className="text-muted-foreground text-xs shrink-0">—</span>
+          <span className="text-muted-foreground text-xs shrink-0">-</span>
           <input
             type="number" placeholder="Max" value={filters.priceMax}
             onChange={(e) => setFilters((p) => ({ ...p, priceMax: e.target.value }))}
@@ -901,7 +901,7 @@ function AuthPage() {
     // Facebook→ import { FacebookAuthProvider, signInWithPopup } from "firebase/auth"
     setTimeout(() => {
       setOauthLoading(null);
-      setOauthMsg(`Connexion via ${provider === "google" ? "Google" : "Facebook"} — à configurer avec Firebase ou votre provider OAuth.`);
+      setOauthMsg(`Connexion via ${provider === "google" ? "Google" : "Facebook"} - à configurer avec Firebase ou votre provider OAuth.`);
     }, 1400);
   }
 
@@ -1239,7 +1239,7 @@ function CGVPage() {
         d'occasion, immatriculée au RCS de Paris.
       </p>
 
-      <LegalSection title="Article 1 — Objet et champ d'application">
+      <LegalSection title="Article 1 - Objet et champ d'application">
         <p>
           Les présentes Conditions Générales de Vente (CGV)
           régissent l'ensemble des ventes de pièces
@@ -1249,7 +1249,7 @@ function CGVPage() {
         </p>
       </LegalSection>
 
-      <LegalSection title="Article 2 — Produits">
+      <LegalSection title="Article 2 - Produits">
         <p>
           Tous les produits proposés sur le site sont des pièces
           d'occasion ayant été contrôlées visuellement et
@@ -1264,7 +1264,7 @@ function CGVPage() {
         </p>
       </LegalSection>
 
-      <LegalSection title="Article 3 — Prix">
+      <LegalSection title="Article 3 - Prix">
         <p>
           Les prix sont indiqués en euros TTC. Les frais de
           livraison sont calculés et affichés au moment de la
@@ -1275,7 +1275,7 @@ function CGVPage() {
         </p>
       </LegalSection>
 
-      <LegalSection title="Article 4 — Commandes et paiement">
+      <LegalSection title="Article 4 - Commandes et paiement">
         <p>
           La commande est définitive à réception du paiement
           intégral. Modes de paiement acceptés : carte bancaire
@@ -1285,7 +1285,7 @@ function CGVPage() {
         </p>
       </LegalSection>
 
-      <LegalSection title="Article 5 — Livraison">
+      <LegalSection title="Article 5 - Livraison">
         <p>
           Les délais de livraison sont indicatifs. Expédition
           sous 3 à 5 jours ouvrés après réception du paiement.
@@ -1296,7 +1296,7 @@ function CGVPage() {
         </p>
       </LegalSection>
 
-      <LegalSection title="Article 6 — Droit de rétractation">
+      <LegalSection title="Article 6 - Droit de rétractation">
         <p>
           Conformément à l'article L221-18 du Code de la
           consommation, le client dispose d'un délai de 14 jours
@@ -1313,7 +1313,7 @@ function CGVPage() {
         </p>
       </LegalSection>
 
-      <LegalSection title="Article 7 — Garantie légale">
+      <LegalSection title="Article 7 - Garantie légale">
         <p>
           Conformément aux articles L217-4 et suivants du Code
           de la consommation, les produits bénéficient de la
@@ -1324,7 +1324,7 @@ function CGVPage() {
         </p>
       </LegalSection>
 
-      <LegalSection title="Article 8 — Responsabilité">
+      <LegalSection title="Article 8 - Responsabilité">
         <p>
           FULLPOWEREXHAUST ne saurait être tenu responsable d'une
           mauvaise utilisation des pièces, d'une installation
@@ -1335,7 +1335,7 @@ function CGVPage() {
         </p>
       </LegalSection>
 
-      <LegalSection title="Article 9 — Litiges">
+      <LegalSection title="Article 9 - Litiges">
         <p>
           En cas de litige, les parties s'efforceront de trouver
           une solution amiable. À défaut, les tribunaux
@@ -1358,7 +1358,7 @@ function CGUPage() {
         d'utilisation du site fullpowerexhaust.com.
       </p>
 
-      <LegalSection title="Article 1 — Accès au site">
+      <LegalSection title="Article 1 - Accès au site">
         <p>
           L'accès au site est libre et gratuit. FULLPOWEREXHAUST se
           réserve le droit de suspendre ou d'interrompre l'accès
@@ -1367,7 +1367,7 @@ function CGUPage() {
         </p>
       </LegalSection>
 
-      <LegalSection title="Article 2 — Création de compte">
+      <LegalSection title="Article 2 - Création de compte">
         <p>
           La création d'un compte est nécessaire pour passer
           commande. L'utilisateur s'engage à fournir des
@@ -1377,7 +1377,7 @@ function CGUPage() {
         </p>
       </LegalSection>
 
-      <LegalSection title="Article 3 — Propriété intellectuelle">
+      <LegalSection title="Article 3 - Propriété intellectuelle">
         <p>
           L'ensemble des éléments du site (textes, images,
           logos, structure) est la propriété exclusive de
@@ -1387,7 +1387,7 @@ function CGUPage() {
         </p>
       </LegalSection>
 
-      <LegalSection title="Article 4 — Comportement utilisateur">
+      <LegalSection title="Article 4 - Comportement utilisateur">
         <p>
           Il est interdit d'utiliser le site à des fins
           illicites, de perturber son fonctionnement, ou de
@@ -1397,7 +1397,7 @@ function CGUPage() {
         </p>
       </LegalSection>
 
-      <LegalSection title="Article 5 — Liens externes">
+      <LegalSection title="Article 5 - Liens externes">
         <p>
           Le site peut contenir des liens vers des sites tiers.
           FULLPOWEREXHAUST n'est pas responsable du contenu de ces
@@ -1406,7 +1406,7 @@ function CGUPage() {
         </p>
       </LegalSection>
 
-      <LegalSection title="Article 6 — Modification des CGU">
+      <LegalSection title="Article 6 - Modification des CGU">
         <p>
           FULLPOWEREXHAUST se réserve le droit de modifier les
           présentes CGU à tout moment. Les utilisateurs seront
@@ -1416,7 +1416,7 @@ function CGUPage() {
         </p>
       </LegalSection>
 
-      <LegalSection title="Article 7 — Droit applicable">
+      <LegalSection title="Article 7 - Droit applicable">
         <p>
           Les présentes CGU sont soumises au droit français.
           Tout litige relève de la compétence des tribunaux
@@ -1440,7 +1440,7 @@ function PrivacyPage() {
 
       <LegalSection title="1. Responsable du traitement">
         <p>
-          FULLPOWEREXHAUST — contact@fullpowerexhaust.com. DPO :
+          FULLPOWEREXHAUST - contact@fullpowerexhaust.com. DPO :
           dpo@fullpowerexhaust.com.
         </p>
       </LegalSection>
@@ -1454,7 +1454,7 @@ function PrivacyPage() {
         </p>
         <p>
           Nous ne collectons aucune donnée sensible. Le paiement
-          est traité par des prestataires certifiés PCI-DSS —
+          est traité par des prestataires certifiés PCI-DSS -
           nous ne stockons aucune donnée bancaire.
         </p>
       </LegalSection>
@@ -1534,7 +1534,7 @@ function CookiesPage() {
         </p>
       </LegalSection>
 
-      <LegalSection title="Cookies essentiels — Toujours actifs">
+      <LegalSection title="Cookies essentiels - Toujours actifs">
         <p>
           Ces cookies sont strictement nécessaires au
           fonctionnement du site : gestion de session, panier,
@@ -1551,7 +1551,7 @@ function CookiesPage() {
         </div>
       </LegalSection>
 
-      <LegalSection title="Cookies analytiques — Optionnels">
+      <LegalSection title="Cookies analytiques - Optionnels">
         <p>
           Ces cookies nous permettent de mesurer l'audience du
           site (pages vues, sources de trafic) via Google
@@ -1572,7 +1572,7 @@ function CookiesPage() {
         </div>
       </LegalSection>
 
-      <LegalSection title="Cookies marketing — Optionnels">
+      <LegalSection title="Cookies marketing - Optionnels">
         <p>
           Ces cookies servent à personnaliser les publicités sur
           d'autres sites et à mesurer l'efficacité de nos
@@ -1726,7 +1726,7 @@ function RefundPage() {
 
       <LegalSection title="5. Contact">
         <p>
-          Pour toute demande : retours@fullpowerexhaust.com — Objet
+          Pour toute demande : retours@fullpowerexhaust.com - Objet
           : REMBOURSEMENT + numéro de commande.
         </p>
       </LegalSection>
@@ -1790,7 +1790,7 @@ function ReturnsPage() {
         <ul className="list-none space-y-2 mt-2">
           {[
             "Non montée, non modifiée, non découpée.",
-            "Propre — sans graisse supplémentaire ni produits chimiques.",
+            "Propre - sans graisse supplémentaire ni produits chimiques.",
             "Emballée de manière à éviter tout dommage lors du transport (mousse, carton renforcé).",
             "Accompagnée d'une copie de la facture et du numéro RMA.",
           ].map((item) => (

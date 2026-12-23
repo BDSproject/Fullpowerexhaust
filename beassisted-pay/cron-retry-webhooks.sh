@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # ============================================================================
-# Beassisted Pay — relance des notifications « payé » non livrées (cron).
+# Beassisted Pay - relance des notifications « payé » non livrées (cron).
 # À planifier toutes les 5-15 minutes pour rattraper les sites marchands
 # momentanément indisponibles.
 #

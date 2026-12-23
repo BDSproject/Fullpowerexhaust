@@ -16,6 +16,7 @@
 
 declare(strict_types=1);
 
+use LinkBay\Hook\HookHandler;
 use LinkBay\Repository\LinkBayCategoryMapRepository;
 use LinkBay\Repository\LinkBayLogRepository;
 use LinkBay\Repository\LinkBayPriceRuleRepository;
@@ -71,7 +72,7 @@ class AdminLinkBayDashboardController extends ModuleAdminController
             'controller_link' => $this->context->link->getAdminLink('AdminLinkBayDashboard'),
             'config_link' => $this->context->link->getAdminLink('AdminLinkBay'),
             'import_link' => $this->context->link->getAdminLink('AdminLinkBayImport'),
-            'csrf_token' => (string) Tools::getAdminTokenLite('AdminLinkBayDashboard'),
+            'csrf_token' => (string) $this->token,
             'problems' => $problems,
             'problems_total' => count($problems),
             'has_problems' => !empty($problems),
@@ -93,7 +94,7 @@ class AdminLinkBayDashboardController extends ModuleAdminController
         $itemIds = $this->detector()->failedImportItemIds();
 
         if (empty($itemIds)) {
-            $this->confirmations[] = $this->translate('No failed listing to retry — everything is already imported.');
+            $this->confirmations[] = $this->translate('No failed listing to retry - everything is already imported.');
 
             return;
         }
@@ -102,22 +103,19 @@ class AdminLinkBayDashboardController extends ModuleAdminController
         // will write fresh errors, visible on the checklist.
         (new LinkBayLogRepository())->deleteRecentErrors(['import', 'image']);
 
-        $summary = $this->importManager()->manualImport($itemIds);
+        // The retry runs through the bounded background queue (no timeout).
+        $manager = $this->importManager();
+        $manager->enqueueImport($itemIds);
+        $batch = $manager->processQueuedImport(8, 15);
+        HookHandler::triggerBackgroundCron();
 
-        $message = $this->translate(
-            'Retry finished: %imported% listing(s) imported, %updated% updated, %skipped% still failing.',
+        $this->confirmations[] = $this->translate(
+            'Retry queued: %processed% listing(s) processed, %remaining% remaining. The import continues automatically in the background.',
             [
-                '%imported%' => (int) $summary['imported'],
-                '%updated%' => (int) $summary['updated'],
-                '%skipped%' => (int) $summary['skipped'],
+                '%processed%' => (int) $batch['processed'],
+                '%remaining%' => (int) $batch['remaining'],
             ]
         );
-
-        if ((int) $summary['skipped'] > 0) {
-            $this->errors[] = $message . ' ' . $this->translate('Check the logs on the configuration page for details.');
-        } else {
-            $this->confirmations[] = $message;
-        }
     }
 
     /**
@@ -150,7 +148,7 @@ class AdminLinkBayDashboardController extends ModuleAdminController
 
         if ($pullErrors > 0 || $pushErrors > 0) {
             $this->errors[] = $message . ' ' . $this->translate(
-                '%count% error(s) remain — check the logs on the configuration page for details.',
+                '%count% error(s) remain - check the logs on the configuration page for details.',
                 ['%count%' => $pullErrors + $pushErrors]
             );
         } else {
@@ -170,7 +168,7 @@ class AdminLinkBayDashboardController extends ModuleAdminController
         $orphans = $this->detector()->orphanCombinationLinks();
 
         if (empty($orphans)) {
-            $this->confirmations[] = $this->translate('No obsolete combination to remove — everything is up to date.');
+            $this->confirmations[] = $this->translate('No obsolete combination to remove - everything is up to date.');
 
             return;
         }
@@ -312,9 +310,7 @@ class AdminLinkBayDashboardController extends ModuleAdminController
 
     private function checkCsrf(): bool
     {
-        $token = (string) Tools::getValue('linkbay_token', '');
-
-        if ($token !== '' && hash_equals((string) Tools::getAdminTokenLite('AdminLinkBayDashboard'), $token)) {
+        if ($this->checkToken()) {
             return true;
         }
 

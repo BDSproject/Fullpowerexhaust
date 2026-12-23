@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * FULLPOWEREXHAUST — audit visuel automatisé (headless Chrome via CDP)
+ * FULLPOWEREXHAUST - audit visuel automatisé (headless Chrome via CDP)
  * ---------------------------------------------------------------------
  * Aucune dépendance npm : utilise le WebSocket natif de Node 22+ et le
  * protocole DevTools de Chrome (--remote-debugging-port).
@@ -369,7 +369,7 @@ function report(name, vpName, f) {
     const arr = f[key] || [];
     if (!arr.length) continue;
     total += arr.length;
-    lines.push(`│ ${SEV[key]} — ${arr.length}`);
+    lines.push(`│ ${SEV[key]} - ${arr.length}`);
     for (const item of arr.slice(0, 10)) {
       lines.push('│   • ' + JSON.stringify(item));
     }

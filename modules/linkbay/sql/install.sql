@@ -16,6 +16,7 @@ CREATE TABLE IF NOT EXISTS `_DB_PREFIX_linkbay_product_link` (
     `marketplace_id` VARCHAR(16) NOT NULL DEFAULT '',
     `buffer_percent` DECIMAL(5,2) DEFAULT NULL,
     `last_synced_quantity` INT(11) NOT NULL DEFAULT 0,
+    `last_synced_description` TEXT NULL,
     `last_sync_date` DATETIME DEFAULT NULL,
     `sync_status` VARCHAR(32) NOT NULL DEFAULT 'pending',
     `base_price` DECIMAL(20,6) NOT NULL DEFAULT 0,
@@ -81,4 +82,15 @@ CREATE TABLE IF NOT EXISTS `_DB_PREFIX_linkbay_order` (
     PRIMARY KEY (`id_linkbay_order`),
     UNIQUE KEY `ebay_order_id` (`ebay_order_id`),
     KEY `id_order` (`id_order`)
+) ENGINE=_MYSQL_ENGINE_ DEFAULT CHARSET=UTF8;
+
+CREATE TABLE IF NOT EXISTS `_DB_PREFIX_linkbay_import_queue` (
+    `id_import_queue` INT(10) UNSIGNED NOT NULL AUTO_INCREMENT,
+    `ebay_item_id` VARCHAR(64) NOT NULL,
+    `marketplace_id` VARCHAR(16) NOT NULL DEFAULT '',
+    `status` VARCHAR(16) NOT NULL DEFAULT 'pending',
+    `date_add` DATETIME NOT NULL,
+    PRIMARY KEY (`id_import_queue`),
+    UNIQUE KEY `ebay_item_id` (`ebay_item_id`),
+    KEY `status` (`status`)
 ) ENGINE=_MYSQL_ENGINE_ DEFAULT CHARSET=UTF8;

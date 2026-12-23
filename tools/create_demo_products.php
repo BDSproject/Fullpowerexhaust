@@ -1,6 +1,6 @@
 <?php
 /**
- * FULLPOWEREXHAUST — script de démo : crée quelques produits d'échappement
+ * FULLPOWEREXHAUST - script de démo : crée quelques produits d'échappement
  * d'occasion pour prévisualiser le design (cartes produit + catalogue).
  *
  * Usage : php -d memory_limit=768M tools/create_demo_products.php
@@ -26,7 +26,7 @@ $products = [
 ];
 
 foreach ($products as $i => [$brand, $model, $piece, $price, $year, $km]) {
-    $name = "$brand $model — $piece";
+    $name = "$brand $model - $piece";
 
     $p = new Product();
     $p->name = [$langId => $name];
@@ -46,17 +46,17 @@ foreach ($products as $i => [$brand, $model, $piece, $price, $year, $km]) {
     $p->minimal_quantity = 1;
     $p->condition = 'used';
     $p->description_short = [
-        $langId => "$brand $model — $piece. Année $year · $km · Bon état.",
+        $langId => "$brand $model - $piece. Année $year · $km · Bon état.",
     ];
     $p->description = [
-        $langId => "$brand $model — $piece.\n\nPièce d'échappement d'occasion contrôlée avant mise en vente.\nAnnée : $year\nKilométrage : $km",
+        $langId => "$brand $model - $piece.\n\nPièce d'échappement d'occasion contrôlée avant mise en vente.\nAnnée : $year\nKilométrage : $km",
     ];
 
     try {
         if ($p->add()) {
             $p->addToCategories([$categoryId]);
             StockAvailable::setQuantity($p->id, 0, 1);
-            echo "✔ Créé #{$p->id} — {$name}\n";
+            echo "✔ Créé #{$p->id} - {$name}\n";
         } else {
             echo "✖ Échec : {$name}\n";
         }

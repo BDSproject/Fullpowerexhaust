@@ -1,6 +1,6 @@
 <?php
 /**
- * FULLPOWEREXHAUST — finalise l'installation du français :
+ * FULLPOWEREXHAUST - finalise l'installation du français :
  *  - définit le français par défaut, désactive l'anglais
  *  - copie le contenu existant (produits, catégories…) vers le français
  *  - traduit les libellés par défaut (Home → Accueil, Root → Racine)
@@ -15,7 +15,7 @@ require_once __DIR__ . '/../config/config.inc.php';
 
 $idFr = (int) Language::getIdByIso('fr');
 if (!$idFr) {
-    echo "✖ Français introuvable — relancez d'abord l'installation du pack.\n";
+    echo "✖ Français introuvable - relancez d'abord l'installation du pack.\n";
     exit(1);
 }
 $idEn = (int) Language::getIdByIso('en');

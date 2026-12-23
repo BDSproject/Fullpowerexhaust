@@ -1,6 +1,6 @@
 <?php
 /**
- * FULLPOWEREXHAUST — optimisation SEO internationale.
+ * FULLPOWEREXHAUST - optimisation SEO internationale.
  * Définit les balises title / meta description / meta keywords de la boutique
  * dans les 4 langues, avec des mots-clés ciblés « échappement d'occasion ».
  *
@@ -22,9 +22,9 @@ $langs = [
 
 // ── Balises méta (title / description / keywords) par langue ──────────────────
 $metaTitle = [
-    'fr' => "Lignes d'échappement d'occasion — Moto & Auto | FullPowerExhaust",
-    'en' => 'Used Exhaust Lines & Parts — Motorcycle & Car | FullPowerExhaust',
-    'es' => 'Líneas de escape de ocasión — Moto y coche | FullPowerExhaust',
+    'fr' => "Lignes d'échappement d'occasion - Moto & Auto | FullPowerExhaust",
+    'en' => 'Used Exhaust Lines & Parts - Motorcycle & Car | FullPowerExhaust',
+    'es' => 'Líneas de escape de ocasión - Moto y coche | FullPowerExhaust',
     'it' => 'Scarichi usati per moto e auto | FullPowerExhaust',
 ];
 

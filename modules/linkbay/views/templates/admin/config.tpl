@@ -17,6 +17,12 @@
  * LinkBay configuration page.
  *}
 
+{if $shop_maintenance}
+    <div class="alert alert-danger">
+        <strong>{$labels.maintenance_warning|escape:'html':'UTF-8'}</strong>
+    </div>
+{/if}
+
 {if $demo_mode}
     <div class="alert alert-warning">
         <strong>{$labels.demo_active|escape:'html':'UTF-8'}</strong>
@@ -48,15 +54,15 @@
         {if !$demo_mode}
         <div class="mt-3">
             <form method="post" action="{$controller_link|escape:'html':'UTF-8'}" class="d-inline">
-                <input type="hidden" name="linkbay_token" value="{$csrf_token|escape:'html':'UTF-8'}">
+                <input type="hidden" name="token" value="{$csrf_token|escape:'html':'UTF-8'}">
                 <button type="submit" name="linkbay_connect" class="btn btn-primary">{$labels.connect|escape:'html':'UTF-8'}</button>
             </form>
             <form method="post" action="{$controller_link|escape:'html':'UTF-8'}" class="d-inline">
-                <input type="hidden" name="linkbay_token" value="{$csrf_token|escape:'html':'UTF-8'}">
+                <input type="hidden" name="token" value="{$csrf_token|escape:'html':'UTF-8'}">
                 <button type="submit" name="linkbay_test" class="btn btn-secondary">{$labels.test|escape:'html':'UTF-8'}</button>
             </form>
             <form method="post" action="{$controller_link|escape:'html':'UTF-8'}" class="d-inline">
-                <input type="hidden" name="linkbay_token" value="{$csrf_token|escape:'html':'UTF-8'}">
+                <input type="hidden" name="token" value="{$csrf_token|escape:'html':'UTF-8'}">
                 <button type="submit" name="linkbay_disconnect" class="btn btn-danger">{$labels.disconnect|escape:'html':'UTF-8'}</button>
             </form>
         </div>
@@ -90,7 +96,7 @@
     <div class="card-header">{$labels.api_settings|escape:'html':'UTF-8'}</div>
     <div class="card-body">
         <form method="post" action="{$controller_link|escape:'html':'UTF-8'}">
-            <input type="hidden" name="linkbay_token" value="{$csrf_token|escape:'html':'UTF-8'}">
+            <input type="hidden" name="token" value="{$csrf_token|escape:'html':'UTF-8'}">
 
             <div class="form-group">
                 <label class="d-block">
@@ -99,6 +105,13 @@
                 </label>
                 <small class="form-text text-muted">{$labels.demo_mode_help|escape:'html':'UTF-8'}</small>
             </div>
+
+            {if !$demo_mode}
+            <div class="form-group">
+                <button type="submit" name="linkbay_remove_demo" class="btn btn-warning btn-sm">{$labels.remove_demo|escape:'html':'UTF-8'}</button>
+                <small class="form-text text-muted">{$labels.remove_demo_help|escape:'html':'UTF-8'}</small>
+            </div>
+            {/if}
 
             <div class="form-group">
                 <label>{$labels.ebay_username|escape:'html':'UTF-8'}</label>
@@ -155,6 +168,10 @@
                 </label>
             </div>
 
+            <div class="alert alert-info">
+                {$labels.import_duration|escape:'html':'UTF-8'}
+            </div>
+
             <div class="form-group">
                 <label class="d-block">
                     <input type="checkbox" name="order_import" value="1" {if $order_import}checked{/if}>
@@ -207,12 +224,12 @@
         <div class="mt-3">
             {if !$webhooks_enabled}
                 <form method="post" action="{$controller_link|escape:'html':'UTF-8'}" class="d-inline">
-                    <input type="hidden" name="linkbay_token" value="{$csrf_token|escape:'html':'UTF-8'}">
+                    <input type="hidden" name="token" value="{$csrf_token|escape:'html':'UTF-8'}">
                     <button type="submit" name="linkbay_webhooks_enable" class="btn btn-success">{$labels.webhooks_enable|escape:'html':'UTF-8'}</button>
                 </form>
             {else}
                 <form method="post" action="{$controller_link|escape:'html':'UTF-8'}" class="d-inline">
-                    <input type="hidden" name="linkbay_token" value="{$csrf_token|escape:'html':'UTF-8'}">
+                    <input type="hidden" name="token" value="{$csrf_token|escape:'html':'UTF-8'}">
                     <button type="submit" name="linkbay_webhooks_disable" class="btn btn-danger">{$labels.webhooks_disable|escape:'html':'UTF-8'}</button>
                 </form>
             {/if}
@@ -226,7 +243,7 @@
         <p>{$labels.buffer_help|escape:'html':'UTF-8'}</p>
 
         <form method="post" action="{$controller_link|escape:'html':'UTF-8'}">
-            <input type="hidden" name="linkbay_token" value="{$csrf_token|escape:'html':'UTF-8'}">
+            <input type="hidden" name="token" value="{$csrf_token|escape:'html':'UTF-8'}">
             <div class="form-row">
                 <div class="form-group col-md-4">
                     <label>{$labels.buffer_mode|escape:'html':'UTF-8'}</label>
@@ -249,7 +266,7 @@
         <hr>
         <p class="text-muted">{$labels.buffer_per_product|escape:'html':'UTF-8'}</p>
         <form method="post" action="{$controller_link|escape:'html':'UTF-8'}">
-            <input type="hidden" name="linkbay_token" value="{$csrf_token|escape:'html':'UTF-8'}">
+            <input type="hidden" name="token" value="{$csrf_token|escape:'html':'UTF-8'}">
             <table class="table table-striped linkbay-table">
                 <thead>
                     <tr>
@@ -282,12 +299,12 @@
 
         <div class="d-flex mb-3">
             <form method="post" action="{$controller_link|escape:'html':'UTF-8'}" class="mr-2">
-                <input type="hidden" name="linkbay_token" value="{$csrf_token|escape:'html':'UTF-8'}">
+                <input type="hidden" name="token" value="{$csrf_token|escape:'html':'UTF-8'}">
                 <button type="submit" name="linkbay_price_apply_now" class="btn btn-primary">{$labels.price_rule_apply_now|escape:'html':'UTF-8'}</button>
             </form>
 
             <form method="post" action="{$controller_link|escape:'html':'UTF-8'}">
-                <input type="hidden" name="linkbay_token" value="{$csrf_token|escape:'html':'UTF-8'}">
+                <input type="hidden" name="token" value="{$csrf_token|escape:'html':'UTF-8'}">
                 <div class="form-check mb-1">
                     <input type="checkbox" name="price_rule_apply_to_ps" id="price_rule_apply_to_ps" value="1"
                            {if $price_rule_apply_to_ps}checked{/if} class="form-check-input">
@@ -334,14 +351,14 @@
                             </td>
                             <td class="text-right">
                                 <form method="post" action="{$controller_link|escape:'html':'UTF-8'}" class="d-inline">
-                                    <input type="hidden" name="linkbay_token" value="{$csrf_token|escape:'html':'UTF-8'}">
+                                    <input type="hidden" name="token" value="{$csrf_token|escape:'html':'UTF-8'}">
                                     <input type="hidden" name="id_price_rule" value="{$rule.id|intval}">
                                     <button type="submit" name="price_rule_toggle" class="btn btn-sm btn-secondary">
                                         {if $rule.active}{$labels.price_rule_disabled|escape:'html':'UTF-8'}{else}{$labels.price_rule_enabled|escape:'html':'UTF-8'}{/if}
                                     </button>
                                 </form>
                                 <form method="post" action="{$controller_link|escape:'html':'UTF-8'}" class="d-inline">
-                                    <input type="hidden" name="linkbay_token" value="{$csrf_token|escape:'html':'UTF-8'}">
+                                    <input type="hidden" name="token" value="{$csrf_token|escape:'html':'UTF-8'}">
                                     <input type="hidden" name="id_price_rule" value="{$rule.id|intval}">
                                     <button type="submit" name="price_rule_delete" class="btn btn-sm btn-danger">{$labels.delete|escape:'html':'UTF-8'}</button>
                                 </form>
@@ -355,7 +372,7 @@
         <hr>
 
         <form method="post" action="{$controller_link|escape:'html':'UTF-8'}" class="form-row align-items-end">
-            <input type="hidden" name="linkbay_token" value="{$csrf_token|escape:'html':'UTF-8'}">
+            <input type="hidden" name="token" value="{$csrf_token|escape:'html':'UTF-8'}">
             <div class="form-group col-md-3">
                 <label>{$labels.price_rule_name|escape:'html':'UTF-8'}</label>
                 <input type="text" name="price_rule_name" class="form-control" placeholder="Surstock / rareté">
@@ -408,7 +425,7 @@
                                 {if $prp.target_price !== null}
                                     <strong>{$prp.target_price|escape:'html':'UTF-8'} {$prp.currency|escape:'html':'UTF-8'}</strong>
                                 {else}
-                                    —
+                                    -
                                 {/if}
                             </td>
                             <td>
@@ -434,7 +451,7 @@
     <div class="card-header">{$labels.category_map|escape:'html':'UTF-8'}</div>
     <div class="card-body">
         <form method="post" action="{$controller_link|escape:'html':'UTF-8'}" class="form-inline mb-3">
-            <input type="hidden" name="linkbay_token" value="{$csrf_token|escape:'html':'UTF-8'}">
+            <input type="hidden" name="token" value="{$csrf_token|escape:'html':'UTF-8'}">
             <input type="text" name="ebay_category_id" placeholder="{$labels.ebay_category_id|escape:'html':'UTF-8'}" class="form-control mr-2">
             <select name="id_category" class="form-control mr-2">
                 {foreach $categories as $category}
@@ -462,7 +479,7 @@
                             <td>{$map.category_name|escape:'html':'UTF-8'} ({$map.id_category|escape:'html':'UTF-8'})</td>
                             <td class="text-right">
                                 <form method="post" action="{$controller_link|escape:'html':'UTF-8'}">
-                                    <input type="hidden" name="linkbay_token" value="{$csrf_token|escape:'html':'UTF-8'}">
+                                    <input type="hidden" name="token" value="{$csrf_token|escape:'html':'UTF-8'}">
                                     <input type="hidden" name="id_category_map" value="{$map.id|escape:'html':'UTF-8'}">
                                     <button type="submit" name="delete_category_map" class="btn btn-sm btn-danger">{$labels.delete|escape:'html':'UTF-8'}</button>
                                 </form>
@@ -479,7 +496,7 @@
     <div class="card-header">{$labels.logs|escape:'html':'UTF-8'}</div>
     <div class="card-body">
         <form method="post" action="{$controller_link|escape:'html':'UTF-8'}" class="mb-3">
-            <input type="hidden" name="linkbay_token" value="{$csrf_token|escape:'html':'UTF-8'}">
+            <input type="hidden" name="token" value="{$csrf_token|escape:'html':'UTF-8'}">
             <button type="submit" name="linkbay_clear_logs" class="btn btn-sm btn-secondary">{$labels.clear_logs|escape:'html':'UTF-8'}</button>
         </form>
 

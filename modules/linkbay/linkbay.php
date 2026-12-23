@@ -32,7 +32,7 @@ class LinkBay extends Module
     {
         $this->name = 'linkbay';
         $this->tab = 'market_place';
-        $this->version = '1.0.0';
+        $this->version = '1.3.2';
         $this->author = 'Beassisted';
         $this->module_key = '10fdd795678ef47cb875831442286a9d';
         $this->need_instance = 0;
@@ -79,6 +79,37 @@ class LinkBay extends Module
         $removed = (new LinkBay\Install\Installer($this))->uninstall();
 
         return $removed && parent::uninstall();
+    }
+
+    /**
+     * Upgrades the module from a previous version.
+     *
+     * 1.2.3 realigns every install on the current shared eBay keyset and
+     * RuName (the pair registered in the eBay developer portal), disables
+     * demo mode and drops the tokens issued to any previous keyset, so the
+     * merchant only has to click "Connect to eBay" once to reconnect.
+     *
+     * @param string $version the previously installed version
+     */
+    public function upgrade($version)
+    {
+        if ($version && version_compare((string) $version, '1.2.3', '<')) {
+            $defaults = LinkBay\Config\Config::DEFAULTS;
+
+            Configuration::updateValue(LinkBay\Config\Config::DEMO_MODE, '0');
+            Configuration::updateValue(LinkBay\Config\Config::CLIENT_ID, (string) $defaults[LinkBay\Config\Config::CLIENT_ID]);
+            Configuration::updateValue(LinkBay\Config\Config::CLIENT_SECRET, (string) $defaults[LinkBay\Config\Config::CLIENT_SECRET]);
+            Configuration::updateValue(LinkBay\Config\Config::REDIRECT_URI, (string) $defaults[LinkBay\Config\Config::REDIRECT_URI]);
+
+            Configuration::deleteByName(LinkBay\Config\Config::ACCESS_TOKEN);
+            Configuration::deleteByName(LinkBay\Config\Config::REFRESH_TOKEN);
+            Configuration::deleteByName(LinkBay\Config\Config::TOKEN_EXPIRES_AT);
+            Configuration::deleteByName(LinkBay\Config\Config::WEBHOOK_AUTH_REVOCATION_SUB);
+            Configuration::deleteByName(LinkBay\Config\Config::WEBHOOK_ACCOUNT_DELETION_SUB);
+            Configuration::deleteByName(LinkBay\Config\Config::WEBHOOK_ORDER_SUB);
+        }
+
+        return true;
     }
 
     /**

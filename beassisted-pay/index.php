@@ -1,6 +1,6 @@
 <?php
 /**
- * Beassisted Pay — backend de la plateforme (Stripe Connect + PayPal Commerce Platform)
+ * Beassisted Pay - backend de la plateforme (Stripe Connect + PayPal Commerce Platform)
  * ---------------------------------------------------------------------------
  * API légère, sans framework, qui détient les identifiants de la PLATEFORME
  * Beassisted et prélève une commission sur chaque paiement, quel que soit le
@@ -163,6 +163,19 @@ function commissionCents(array $config, float $amountEur): int
     }
 
     return $fee;
+}
+
+/**
+ * Liste des moyens de paiement Stripe Checkout (cartes + wallets + méthodes
+ * locales). 'card' active aussi Apple Pay / Google Pay / Link. Retombe sur
+ * ['card'] si rien n'est configuré.
+ */
+function stripePaymentMethods(array $config): array
+{
+    $methods = (array) ($config['stripe_payment_methods'] ?? ['card']);
+    $methods = array_values(array_filter(array_map('trim', $methods), static fn (string $m): bool => $m !== ''));
+
+    return $methods !== [] ? $methods : ['card'];
 }
 
 // ── Client Stripe ───────────────────────────────────────────────────────────
@@ -421,12 +434,25 @@ function verifyStripeWebhook(array $config, string $payload): bool
 {
     $secret = (string) $config['stripe_webhook_secret'];
     $sig = $_SERVER['HTTP_STRIPE_SIGNATURE'] ?? '';
-    if ($secret === '' || !preg_match('/t=(\d+),v1=([a-f0-9]+)/', $sig, $m)) {
+    if ($secret === '' || !preg_match('/^t=(\d+)(?:,v1=[a-f0-9]+)+$/', $sig, $m)) {
         return false;
     }
-    $expected = hash_hmac('sha256', $m[1] . '.' . $payload, $secret);
 
-    return hash_equals($expected, $m[2]);
+    // Tolérance anti-rejeu : 5 minutes autour du timestamp émis par Stripe.
+    if (abs((int) $m[1] - time()) > 300) {
+        return false;
+    }
+
+    $signedPayload = $m[1] . '.' . $payload;
+    preg_match_all('/v1=([a-f0-9]+)/', $sig, $matches);
+    foreach ($matches[1] as $v1) {
+        // Accepte n'importe laquelle des signatures v1 (secrets qui se chevauchent).
+        if (hash_equals(hash_hmac('sha256', $signedPayload, $secret), $v1)) {
+            return true;
+        }
+    }
+
+    return false;
 }
 
 function verifyPaypalWebhook(array $config, string $payload): bool
@@ -518,7 +544,7 @@ if ($base !== '' && str_starts_with($path, $base)) {
 $path = '/' . trim($path, '/');
 
 /* ---------------------------------------------------------------------------
- * Onboarding — Stripe
+ * Onboarding - Stripe
  * ------------------------------------------------------------------------- */
 if ($method === 'GET' && $path === '/onboarding/stripe/start') {
     $returnUrl = (string) ($_GET['return_url'] ?? '');
@@ -620,7 +646,7 @@ if ($method === 'GET' && $path === '/onboarding/stripe/callback') {
 }
 
 /* ---------------------------------------------------------------------------
- * Onboarding — PayPal
+ * Onboarding - PayPal
  * ------------------------------------------------------------------------- */
 if ($method === 'GET' && $path === '/onboarding/paypal/start') {
     $returnUrl = (string) ($_GET['return_url'] ?? '');
@@ -753,6 +779,7 @@ if ($method === 'POST' && $path === '/create-payment') {
         }
         $session = stripeApi($config, 'POST', '/checkout/sessions', [
             'mode' => 'payment',
+            'payment_method_types' => stripePaymentMethods($config),
             'line_items[0][price_data][currency]' => strtolower($currency),
             'line_items[0][price_data][unit_amount]' => $totalCents,
             'line_items[0][price_data][product_data][name]' => 'Commande ' . $orderRef,

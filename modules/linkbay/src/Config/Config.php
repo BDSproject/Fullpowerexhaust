@@ -39,6 +39,12 @@ final class Config
     /** OAuth redirect URI / RuName (shared: the single redirect target for every shop). */
     public const REDIRECT_URI = 'LINKBAY_REDIRECT_URI';
 
+    /** eBay RuName stored per shop (empty = fall back to the shared redirect URI). */
+    public const RUNAME = 'LINKBAY_RUNAME';
+
+    /** RuName embedded in code; empty when no RuName is shipped with the module. */
+    public const EMBEDDED_RUNAME = '';
+
     /** Base URL of the hosted activation service (the single OAuth relay). */
     public const ACTIVATION_SERVICE_URL = 'https://end.beassisted.shop';
 
@@ -77,6 +83,12 @@ final class Config
 
     /** Secret token guarding the cron endpoint. */
     public const CRON_TOKEN = 'LINKBAY_CRON_TOKEN';
+
+    /** JSON snapshot of the active item ids of the current auto-import pass. */
+    public const IMPORT_SNAPSHOT = 'LINKBAY_IMPORT_SNAPSHOT';
+
+    /** JSON progress state of the background import queue (live progress bar). */
+    public const IMPORT_PROGRESS = 'LINKBAY_IMPORT_PROGRESS';
 
     /** Secret token expected on eBay webhook deliveries. */
     public const WEBHOOK_TOKEN = 'LINKBAY_WEBHOOK_TOKEN';
@@ -123,7 +135,7 @@ final class Config
      * The Client ID and Client Secret are the same for every shop, and so is
      * the RuName: a single redirect URL (hosted by the activation service) is
      * registered once in the eBay developer portal and reused by every client.
-     * The merchant never creates anything — they just click "Connect to eBay".
+     * The merchant never creates anything - they just click "Connect to eBay".
      * The Dev ID of this keyset is unused: the module talks only to the REST
      * APIs (OAuth), not to the deprecated Trading API.
      */
@@ -145,12 +157,14 @@ final class Config
         self::BUFFER_MODE => 'none',
         self::BUFFER_VALUE => '0',
         self::PRICE_RULE_APPLY_TO_PS => '0',
-        self::DEMO_MODE => '1',
+        self::DEMO_MODE => '0',
         self::ORDER_IMPORT => '1',
         self::ORDER_STATE => '2',
         self::ORDER_PAYMENT => 'eBay',
         self::LAST_ORDER_SYNC => '',
         self::LAST_CRON_RUN => '0',
+        self::IMPORT_SNAPSHOT => '',
+        self::IMPORT_PROGRESS => '',
     ];
 
     /** All keys the module writes; used for a clean uninstall. */
@@ -158,6 +172,7 @@ final class Config
         self::CLIENT_ID,
         self::CLIENT_SECRET,
         self::REDIRECT_URI,
+        self::RUNAME,
         self::ENVIRONMENT,
         self::EBAY_USERNAME,
         self::TAX_RULE,
@@ -169,6 +184,8 @@ final class Config
         self::SYNC_FREQUENCY,
         self::AUTO_IMPORT,
         self::CRON_TOKEN,
+        self::IMPORT_SNAPSHOT,
+        self::IMPORT_PROGRESS,
         self::WEBHOOK_TOKEN,
         self::WEBHOOK_AUTH_REVOCATION_SUB,
         self::WEBHOOK_ACCOUNT_DELETION_SUB,
@@ -183,6 +200,52 @@ final class Config
         self::LAST_ORDER_SYNC,
         self::LAST_CRON_RUN,
     ];
+
+    /**
+     * Returns the OAuth redirect URI to send to eBay.
+     *
+     * Resolution order: the per-shop RuName first, then the RuName embedded in
+     * the module, and finally the plain redirect URL (the shared RuName by
+     * default).
+     */
+    public static function oauthRedirectUri(): string
+    {
+        $runame = (string) \Configuration::get(self::RUNAME);
+        if ($runame === '') {
+            $runame = self::EMBEDDED_RUNAME;
+        }
+
+        if ($runame !== '') {
+            return $runame;
+        }
+
+        return (string) \Configuration::get(self::REDIRECT_URI);
+    }
+
+    /**
+     * Whether real (non-placeholder) OAuth credentials are configured.
+     */
+    public static function hasRealCredentials(): bool
+    {
+        return !self::isPlaceholder();
+    }
+
+    /**
+     * Whether the OAuth credentials are still placeholders (empty or the
+     * well-known "fill me in" markers).
+     */
+    public static function isPlaceholder(): bool
+    {
+        $clientId = (string) \Configuration::get(self::CLIENT_ID);
+        $clientSecret = (string) \Configuration::get(self::CLIENT_SECRET);
+
+        if ($clientId === '' || $clientSecret === '') {
+            return true;
+        }
+
+        return strpos($clientId, 'YOUR_') !== false
+            || strpos($clientSecret, 'YOUR_') !== false;
+    }
 
     private function __construct()
     {

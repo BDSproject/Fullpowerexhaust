@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * FULLPOWEREXHAUST — capture d'écran ciblée (headless Chrome / CDP, sans dépendance)
+ * FULLPOWEREXHAUST - capture d'écran ciblée (headless Chrome / CDP, sans dépendance)
  *
  * Usage :
  *   node tools/shot.mjs <url> <sortie.png> [options]

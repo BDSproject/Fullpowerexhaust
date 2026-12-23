@@ -2,7 +2,16 @@
  * For the full copyright and license information, please view the LICENSE
  * file that was distributed with this source code.
  *
- * FULLPOWEREXHAUST — page d'accueil, classes Tailwind identiques au Figma.
+ * FULLPOWEREXHAUST - page d'accueil, construite avec les modules standards
+ * PrestaShop (éditable depuis le back-office : Modules → Configurer).
+ *
+ * Ordre du hook displayHome :
+ *   1. ps_banner            → bandeau Black Friday
+ *   2. ps_imageslider       → héros
+ *   3. ps_customtext        → bloc rachat
+ *   4. ps_featuredproducts  → produits phares
+ *   5. ps_newproducts / ps_bestsellers / ps_specials
+ * Puis hook displayReassurance (blockreassurance).
  *}
 {extends file=$layout}
 
@@ -21,51 +30,40 @@
             {block name='page_content_top'}{/block}
 
             {block name='page_content'}
-              {block name='home_hero'}
-                {* ── Hero plein écran (Figma) ──
-                   `hero.jpeg` est la bannière Figma complète : elle contient DÉJÀ
-                   le logo, le slogan et les 4 arguments, en texte incrusté.
-                   Le hero HTML affiche les mêmes informations en texte réel
-                   (traduisible, responsive, bon pour le SEO). Pour éviter que
-                   les deux se superposent, on cadre l'image sur la MOTO
-                   (`object-right`) et on renforce le dégradé côté gauche :
-                   le texte incrusté disparaît sous le voile, la photo reste. *}
-                <section class="relative w-full" style="height:100svh;min-height:520px;">
-                  <img
-                    class="absolute inset-0 w-full h-full object-cover object-right"
-                    src="{$urls.theme_assets}img/fullpower/hero.jpeg"
-                    alt="FullPowerExhaust — Spécialiste de l'échappement performance"
-                    fetchpriority="high"
-                  >
-                  {* Voile gauche : opaque jusqu'à 34 % (zone du texte incrusté),
-                     puis dégradé rapide pour révéler la moto sans coupure nette. *}
-                  <div class="absolute inset-0" style="background:linear-gradient(to right, #0d0d0d 0%, #0d0d0d 34%, rgba(13,13,13,0.9) 40%, rgba(13,13,13,0.45) 47%, rgba(13,13,13,0.1) 55%, transparent 66%)"></div>
-                  <div class="absolute inset-x-0 bottom-0 h-48" style="background:linear-gradient(to top, #0d0d0d 25%, transparent 100%)"></div>
+              {* ── Héros (module ps_imageslider) ── *}
+              {hook h='displayHome' mod='ps_imageslider'}
 
-                  <div class="absolute inset-0 flex items-center">
-                    <div class="max-w-[1320px] w-full mx-auto px-8 md:px-16">
-                      <p class="text-accent text-xs tracking-[0.3em] uppercase mb-5">{l s='Lignes d\'occasion · Toutes marques' d='Shop.Theme.FullPowerExhaust'}</p>
-                      <h1 class="font-display text-7xl md:text-9xl font-extrabold text-white leading-[0.9] tracking-tight mb-8">
-                        {l s='Sonorité' d='Shop.Theme.FullPowerExhaust'}<br>
-                        <span class="fpe-hero-accent">{l s='Performance' d='Shop.Theme.FullPowerExhaust'}</span><br>
-                        {l s='Occasion' d='Shop.Theme.FullPowerExhaust'}
-                      </h1>
-                      <div class="w-10 h-0.5 bg-primary mb-8"></div>
-                      <div class="fpe-hero-actions flex flex-wrap gap-4">
-                        <a class="bg-primary text-white px-10 py-4 text-base font-bold tracking-widest uppercase hover:bg-primary-hover transition-colors duration-200 flex items-center gap-2 rounded-md" href="{$urls.pages.new_products}">
-                          {l s='Voir le catalogue' d='Shop.Theme.FullPowerExhaust'} <span class="material-icons text-lg">&#xE315;</span>
-                        </a>
-                        <a class="border-2 border-accent text-accent px-10 py-4 text-base font-bold tracking-widest uppercase hover:bg-primary hover:text-white transition-colors duration-200 flex items-center gap-2 rounded-md" href="https://www.ebay.fr/str/alchimistebmw" target="_blank" rel="noopener nofollow">
-                          {l s='Boutique eBay' d='Shop.Theme.FullPowerExhaust'} <span class="material-icons text-lg">&#xE89E;</span>
-                        </a>
-                        <a class="border-2 border-accent text-accent px-10 py-4 text-base font-bold tracking-widest uppercase hover:bg-primary hover:text-white transition-colors duration-200 rounded-md" href="{$urls.pages.my_account}">
-                          {l s='Mon compte' d='Shop.Theme.FullPowerExhaust'}
-                        </a>
-                      </div>
+              {block name='home_hero_actions'}
+                {* ── Actions du héros : catalogue, boutique eBay, compte ── *}
+                <section class="border-t border-border bg-black">
+                  <div class="max-w-[1320px] mx-auto px-5 py-10 md:py-12">
+                    <p class="text-accent text-xs tracking-[0.3em] uppercase mb-3">{l s='Lignes d\'occasion · Toutes marques' d='Shop.Theme.FullPowerExhaust'}</p>
+                    <h1 class="font-display text-3xl sm:text-4xl md:text-5xl font-extrabold text-white leading-none tracking-tight mb-6">
+                      {l s='Sonorité' d='Shop.Theme.FullPowerExhaust'} <span class="fpe-hero-accent">{l s='Performance' d='Shop.Theme.FullPowerExhaust'}</span> {l s='Occasion' d='Shop.Theme.FullPowerExhaust'}
+                    </h1>
+                    <div class="fpe-hero-actions flex flex-wrap gap-4">
+                      <a class="bg-primary text-white px-6 sm:px-10 py-4 text-base font-bold tracking-widest uppercase hover:bg-primary-hover transition-colors duration-200 flex items-center gap-2 rounded-md" href="{$urls.base_url}6-echappements-moto">
+                        {l s='Voir le catalogue' d='Shop.Theme.FullPowerExhaust'} <span class="material-icons text-lg">&#xE315;</span>
+                      </a>
+                      <a class="border-2 border-accent text-accent px-6 sm:px-10 py-4 text-base font-bold tracking-widest uppercase hover:bg-primary hover:text-white transition-colors duration-200 flex items-center gap-2 rounded-md" href="https://www.ebay.fr/str/alchimistebmw" target="_blank" rel="noopener nofollow">
+                        {l s='Boutique eBay' d='Shop.Theme.FullPowerExhaust'} <span class="material-icons text-lg">&#xE89E;</span>
+                      </a>
+                      <a class="border-2 border-accent text-accent px-6 sm:px-10 py-4 text-base font-bold tracking-widest uppercase hover:bg-primary hover:text-white transition-colors duration-200 rounded-md" href="{$urls.pages.my_account}">
+                        {l s='Mon compte' d='Shop.Theme.FullPowerExhaust'}
+                      </a>
                     </div>
                   </div>
                 </section>
               {/block}
+
+              {* ── Bloc rachat (module ps_customtext) ── *}
+              {hook h='displayHome' mod='ps_customtext'}
+
+              {* ── Produits (modules standards) ── *}
+              {hook h='displayHome' mod='ps_featuredproducts'}
+              {hook h='displayHome' mod='ps_newproducts'}
+              {hook h='displayHome' mod='ps_bestsellers'}
+              {hook h='displayHome' mod='ps_specials'}
 
               {block name='home_features'}
                 {* ── Bande réassurance ── *}
@@ -95,19 +93,15 @@
                 </section>
               {/block}
 
-              {block name='hook_home'}
-                {$HOOK_HOME nofilter}
-              {/block}
-
               {block name='home_cta'}
-                {* ── CTA « marque introuvable » (Figma) ── *}
+                {* ── CTA « parlez-nous de vos projets » (statique) ── *}
                 <section class="border-t border-border bg-card">
                   <div class="max-w-[1320px] mx-auto px-5 py-16 flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
                     <div>
                       <h2 class="font-display text-3xl md:text-4xl font-extrabold text-foreground tracking-tight">{l s='Parlez-nous de vos projets' d='Shop.Theme.FullPowerExhaust'}</h2>
                       <p class="text-muted-foreground text-sm mt-2">{l s='Contactez-nous, nous sourçons pour toutes les marques européennes et asiatiques.' d='Shop.Theme.FullPowerExhaust'}</p>
                     </div>
-                    <a class="shrink-0 bg-primary text-white px-10 py-4 text-base font-bold tracking-widest uppercase hover:bg-primary-hover transition-colors duration-200 rounded-md" href="{$urls.pages.contact}">{l s='Nous contacter' d='Shop.Theme.FullPowerExhaust'}</a>
+                    <a class="shrink-0 bg-primary text-white px-6 sm:px-10 py-4 text-base font-bold tracking-widest uppercase hover:bg-primary-hover transition-colors duration-200 rounded-md" href="{$urls.pages.contact}">{l s='Nous contacter' d='Shop.Theme.FullPowerExhaust'}</a>
                   </div>
                 </section>
               {/block}

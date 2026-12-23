@@ -1,6 +1,6 @@
 <?php
 /**
- * FULLPOWEREXHAUST — enrichit le catalogue :
+ * FULLPOWEREXHAUST - enrichit le catalogue :
  *   1. crée les caractéristiques « Type de pièce » et « État » ;
  *   2. crée des produits moto de démonstration (marque + caractéristiques + prix) ;
  *   3. configure la recherche facettée (marque, prix, type de pièce, état).
@@ -87,7 +87,7 @@ $products = [
 $taxRulesGroup = 2; // 0% pour des prix simples
 
 foreach ($products as $i => [$brand, $model, $type, $state, $price, $year, $km]) {
-    $name = "$brand $model — $type";
+    $name = "$brand $model - $type";
 
     $p = new Product();
     $p->name = [$langId => $name];
@@ -106,8 +106,8 @@ foreach ($products as $i => [$brand, $model, $type, $state, $price, $year, $km])
     $p->minimal_quantity = 1;
     $p->condition = ($state === 'Neuf') ? 'new' : 'used';
     $p->id_manufacturer = isset($manufacturerByName[$brand]) ? (int) $manufacturerByName[$brand] : 0;
-    $p->description_short = [$langId => "$brand $model — $type. $year · $km · $state."];
-    $p->description = [$langId => "$brand $model — $type.\n\nPièce d'échappement d'occasion contrôlée avant mise en vente.\nModèle : $model\nAnnée : $year\nKilométrage : $km\nÉtat : $state"];
+    $p->description_short = [$langId => "$brand $model - $type. $year · $km · $state."];
+    $p->description = [$langId => "$brand $model - $type.\n\nPièce d'échappement d'occasion contrôlée avant mise en vente.\nModèle : $model\nAnnée : $year\nKilométrage : $km\nÉtat : $state"];
 
     try {
         if ($p->add()) {
@@ -126,7 +126,7 @@ foreach ($products as $i => [$brand, $model, $type, $state, $price, $year, $km])
                 $p->addFeaturesToDB($idFeature, $idValue);
             }
 
-            echo "  ✔ #{$p->id} — {$name}\n";
+            echo "  ✔ #{$p->id} - {$name}\n";
         }
     } catch (Throwable $e) {
         echo "  ✖ {$name} : " . $e->getMessage() . "\n";

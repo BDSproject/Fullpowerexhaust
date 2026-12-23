@@ -1,6 +1,6 @@
 <?php
 /**
- * FULLPOWEREXHAUST — crée des catégories de démonstration pour vérifier que
+ * FULLPOWEREXHAUST - crée des catégories de démonstration pour vérifier que
  * le menu du header s'adapte à l'ajout de catégories PrestaShop.
  * Usage : php -d memory_limit=768M tools/create_demo_categories.php
  */
@@ -25,7 +25,7 @@ foreach ($cats as [$name, $rewrite]) {
         'SELECT id_category FROM ' . _DB_PREFIX_ . 'category_lang WHERE name = "' . pSQL($name) . '" AND id_lang = ' . $idFr
     );
     if ($existing) {
-        echo "— catégorie « {$name} » déjà présente (#{$existing}), ignorée\n";
+        echo "- catégorie « {$name} » déjà présente (#{$existing}), ignorée\n";
         continue;
     }
 

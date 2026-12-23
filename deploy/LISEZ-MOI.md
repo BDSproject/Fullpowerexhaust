@@ -1,4 +1,4 @@
-# Mise en ligne des corrections — fullpowerexhaust.com
+# Mise en ligne des corrections - fullpowerexhaust.com
 
 Toutes les corrections sont locales et poussées sur GitHub
 (`BDSproject/Fullpowerexhaust`, branche `main`). Voici ce qu'il reste à faire
@@ -8,13 +8,13 @@ sur **O2switch**.
 
 ## 1. Fichiers à téléverser (FTP ou gestionnaire de fichiers cPanel)
 
-### Indispensable — CSS compilé
+### Indispensable - CSS compilé
 | Fichier | Pourquoi |
 |---|---|
 | `themes/hummingbird/assets/css/custom.css` | Toutes les corrections d'affichage |
 | `themes/hummingbird/assets/css/tailwind.css` | Correctif `.fpe-grid` (bande réassurance accueil) |
 
-### Indispensable — templates
+### Indispensable - templates
 | Fichier | Pourquoi |
 |---|---|
 | `themes/hummingbird/templates/_partials/header.tpl` | Menu mobile, langues, recherche |
@@ -27,7 +27,7 @@ sur **O2switch**.
 | `themes/hummingbird/templates/_partials/footer.tpl` | E-mail du pied de page issu de la configuration |
 | `themes/hummingbird/modules/ps_shoppingcart/ps_shoppingcart.tpl` | Badge panier masqué à 0 |
 
-### Indispensable — traductions
+### Indispensable - traductions
 | Dossier | Contenu |
 |---|---|
 | `translations/fr-FR/` `en-US/` `es-ES/` `it-IT/` | Catalogues du thème complétés (159 chaînes) |
@@ -37,7 +37,7 @@ sur **O2switch**.
 > Elle peut aussi être régénérée sur le serveur avec
 > `php tools/install_module_translations.php`.
 
-### Indispensable — images
+### Indispensable - images
 | Dossier | Contenu |
 |---|---|
 | `img/p/`, `img/c/`, `img/m/`, `img/su/`, `img/st/` | Vignettes régénérées (fond sombre) et visuels « aucune image » |
@@ -55,7 +55,7 @@ Dans **phpMyAdmin → base de la boutique → onglet SQL** : exécuter
 
 Il corrige :
 - **les adresses e-mail** : le formulaire de contact envoyait ses messages à
-  `admin@linkbay.test` (adresse créée par le module d'import) — un domaine
+  `admin@linkbay.test` (adresse créée par le module d'import) - un domaine
   inexistant, donc aucune demande client ne vous parvenait ;
 - le badge produit : tous les produits passés en **« Occasion »** (et non plus le
   flag « nouveau produit » de PrestaShop), avec « Occasion » par défaut pour les

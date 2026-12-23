@@ -2,8 +2,13 @@
 // Catalogue : page d'accueil, fil d'Ariane, pagination, facettes
 // ============================================================================
 
-// Page d'accueil — sections produits (hero/bande/CTA en Tailwind dans index.tpl)
+// Page d'accueil - sections produits (hero/bande/CTA en Tailwind dans index.tpl)
 .page-content--home { padding: 0; }
+
+// Espacement vertical resserré sur mobile pour remonter les boutons du héros.
+@media (max-width: 767.98px) {
+  .page-content--home { gap: 1.5rem; }
+}
 
 .module-products .section-title,
 .ps-featuredproducts .section-title,
@@ -16,8 +21,34 @@
 .ps-featuredproducts,
 .ps-newproducts { padding-top: 4rem; padding-bottom: 4rem; }
 
-// Le hero remplace le slider d'accueil si ce dernier est actif
-.page-content--home .ps-imageslider { display: none; }
+// Éviter le débordement horizontal des grilles produits (titres longs ou
+// références non sécables qui forcent les cartes à dépasser leur colonne).
+.module-products__list .products > *,
+.layout-full-width .products > * {
+  min-width: 0;
+}
+
+.product-miniature__title,
+.product-miniature__brand {
+  overflow-wrap: break-word;
+  word-break: break-word;
+}
+
+// Le slider d'accueil est piloté par le module ps_imageslider (back-office).
+// Les contrôles du carrousel (indicateurs + flèches) et le lien sont retirés
+// dans le template du thème. L'image s'étire en pleine largeur (PC).
+.page-content--home .ps-imageslider {
+  .ps-imageslider__figure {
+    height: auto;             // surcharge les hauteurs fixes du thème (mobile)
+    margin-block-end: 0;
+
+    img {
+      width: 100%;
+      height: auto;
+      display: block;
+    }
+  }
+}
 
 // Fil d'Ariane
 .breadcrumb__wrapper {

@@ -20,6 +20,8 @@ namespace LinkBay\Service;
 
 use GuzzleHttp\Client;
 use GuzzleHttp\Exception\GuzzleException;
+use GuzzleHttp\Pool;
+use GuzzleHttp\Psr7\Request;
 use LinkBay\Config\Config;
 use LinkBay\Repository\LinkBayTaxonomyCacheRepository;
 
@@ -42,6 +44,9 @@ final class EbayApiClient
 {
     public const ENV_PRODUCTION = 'production';
     public const ENV_SANDBOX = 'sandbox';
+
+    /** Number of parallel Buy Browse item requests (bounded to respect eBay rate limits). */
+    private const DETAIL_CONCURRENCY = 6;
 
     /** Trading API site id => REST marketplace id. */
     private const MARKETPLACES = [
@@ -148,7 +153,7 @@ final class EbayApiClient
         $this->tokenStorage = $tokenStorage;
         $this->clientId = (string) \Configuration::get(Config::CLIENT_ID);
         $this->clientSecret = (string) \Configuration::get(Config::CLIENT_SECRET);
-        $this->redirectUri = (string) \Configuration::get(Config::REDIRECT_URI);
+        $this->redirectUri = Config::oauthRedirectUri();
         $this->environment = (string) \Configuration::get(Config::ENVIRONMENT) ?: self::ENV_PRODUCTION;
         $this->username = (string) \Configuration::get(Config::EBAY_USERNAME);
     }
@@ -191,7 +196,7 @@ final class EbayApiClient
             return true;
         }
 
-        return $this->clientId !== '' && $this->clientSecret !== '' && $this->redirectUri !== '';
+        return Config::hasRealCredentials() && $this->redirectUri !== '';
     }
 
     /**
@@ -395,7 +400,7 @@ final class EbayApiClient
      * Fetches every active listing of the configured seller.
      *
      * Listings are read through the Buy Browse API (buyer view), which covers
-     * listings created through any flow — including the ones the Sell Inventory
+     * listings created through any flow - including the ones the Sell Inventory
      * API cannot see. The mapping key is the classic eBay item id (legacyItemId).
      *
      * @return array<int, array<string, mixed>> normalized listing entries
@@ -489,14 +494,26 @@ final class EbayApiClient
      */
     private function summariesToDetails(array $summaries, string $marketplaceId, array &$seen): array
     {
-        $details = [];
+        // First pass: deduplicate and collect the item group hints.
+        $pending = [];
+        $groupHints = [];
 
         foreach ($summaries as $summary) {
             $itemId = (string) ($summary['itemId'] ?? '');
-            if ($itemId === '' || isset($seen[$itemId])) {
+            // The itemId is "v1|<legacyItemId>|<contextId>": the same listing
+            // published on several marketplaces carries a different context id
+            // but the same legacy id. Deduplicating on the legacy id prevents
+            // importing the same product twice.
+            $legacyItemId = (string) ($summary['legacyItemId'] ?? '');
+            if ($legacyItemId === '') {
+                $parts = explode('|', $itemId);
+                $legacyItemId = (string) ($parts[1] ?? $itemId);
+            }
+
+            if ($itemId === '' || $legacyItemId === '' || isset($seen[$legacyItemId])) {
                 continue;
             }
-            $seen[$itemId] = true;
+            $seen[$legacyItemId] = true;
 
             $itemGroupId = null;
             $href = (string) ($summary['itemGroupHref'] ?? '');
@@ -504,10 +521,35 @@ final class EbayApiClient
                 $itemGroupId = $matches[1];
             }
 
-            try {
-                $details[] = $this->getItemDetail($itemId, $itemGroupId, $marketplaceId);
-            } catch (\RuntimeException $e) {
+            $groupHints[$itemId] = $itemGroupId;
+            $pending[] = ['id' => $itemId, 'marketplace' => $marketplaceId];
+        }
+
+        if (empty($pending)) {
+            return [];
+        }
+
+        // Second pass: fetch every detail in one parallel batch (the dominant
+        // cost), then normalize.
+        $responses = $this->fetchItemDetailsBatch($pending);
+        $details = [];
+
+        foreach ($pending as $entry) {
+            $itemId = $entry['id'];
+            $data = $responses[$itemId] ?? null;
+
+            if ($data === null) {
+                // Rare fallback: try the other selected marketplaces.
+                try {
+                    $details[] = $this->getItemDetail($itemId, $groupHints[$itemId] ?? null, $entry['marketplace']);
+                } catch (\RuntimeException $e) {
+                }
                 continue;
+            }
+
+            try {
+                $details[] = $this->normalizeItemDetail($data, $itemId, $groupHints[$itemId] ?? null, $entry['marketplace']);
+            } catch (\RuntimeException $e) {
             }
         }
 
@@ -553,6 +595,197 @@ final class EbayApiClient
             throw new \RuntimeException('Listing "' . $itemId . '" was not found on the selected marketplaces (' . implode(', ', $candidates) . '). It may have ended or been removed from eBay.');
         }
 
+        return $this->normalizeItemDetail($data, $itemId, $itemGroupId, (string) $resolved);
+    }
+
+    /**
+     * Fetches several listing details in one parallel batch.
+     *
+     * The item detail call is the dominant cost of any import: doing them one
+     * by one multiplies the latency by the catalog size. This keeps a bounded
+     * pool of concurrent requests (see DETAIL_CONCURRENCY).
+     *
+     * @param array<int, string|array{id: string, marketplace?: string}> $items
+     * @param string|null $marketplaceId default marketplace for plain string entries
+     *
+     * @return array<string, array<string, mixed>> normalized details keyed by item id (failed items are absent)
+     */
+    public function getItemDetails(array $items, ?string $marketplaceId = null): array
+    {
+        if ($this->isDemo()) {
+            $details = [];
+            foreach ($items as $item) {
+                $itemId = is_array($item) ? (string) $item['id'] : (string) $item;
+                $details[$itemId] = DemoData::itemDetail($itemId);
+            }
+
+            return $details;
+        }
+
+        $marketplaceId = $marketplaceId ?? $this->marketplaceId();
+
+        $pending = [];
+        foreach ($items as $item) {
+            if (is_array($item)) {
+                $itemId = (string) $item['id'];
+                $entryMarketplace = (string) ($item['marketplace'] ?? $marketplaceId);
+            } else {
+                $itemId = (string) $item;
+                $entryMarketplace = $marketplaceId;
+            }
+
+            if ($itemId !== '') {
+                $pending[] = ['id' => $itemId, 'marketplace' => $entryMarketplace];
+            }
+        }
+
+        $responses = $this->fetchItemDetailsBatch($pending);
+        $details = [];
+
+        foreach ($pending as $entry) {
+            $itemId = $entry['id'];
+            $data = $responses[$itemId] ?? null;
+
+            if ($data === null) {
+                // Rare fallback: try the other selected marketplaces.
+                try {
+                    $details[$itemId] = $this->getItemDetail($itemId, null, $entry['marketplace']);
+                } catch (\RuntimeException $e) {
+                }
+                continue;
+            }
+
+            try {
+                $details[$itemId] = $this->normalizeItemDetail($data, $itemId, null, $entry['marketplace']);
+            } catch (\RuntimeException $e) {
+            }
+        }
+
+        return $details;
+    }
+
+    /**
+     * Scans the seller's active listings and returns the item ids only.
+     *
+     * The scan is intentionally light: it only uses the search summaries (no
+     * per-item detail call), so it completes quickly even for very large
+     * catalogs. The heavy detail fetches happen later, in bounded batches,
+     * through the import queue.
+     *
+     * @return array<int, array{item_id: string, marketplace_id: string}>
+     *
+     * @throws \RuntimeException on API failure
+     */
+    public function scanActiveListings(): array
+    {
+        if ($this->isDemo()) {
+            return array_map(static fn (array $item): array => [
+                'item_id' => (string) ($item['item_id'] ?? ''),
+                'marketplace_id' => (string) ($item['marketplace_id'] ?? ''),
+            ], DemoData::catalog());
+        }
+
+        if ($this->username === '') {
+            throw new \RuntimeException('Please fill in your eBay username in the module settings.');
+        }
+
+        $items = [];
+        $seen = [];
+
+        foreach ($this->marketplaceIds() as $marketplaceId) {
+            [$summaries, $searchSucceeded] = $this->searchSellerListings($this->username, $marketplaceId);
+            if (!$searchSucceeded) {
+                continue;
+            }
+
+            foreach ($summaries as $summary) {
+                $itemId = (string) ($summary['itemId'] ?? '');
+                // Deduplicate on the legacy item id: the same listing on
+                // several marketplaces has different context ids but one
+                // legacy id, so it must be imported only once.
+                $legacyItemId = (string) ($summary['legacyItemId'] ?? '');
+                if ($legacyItemId === '') {
+                    $parts = explode('|', $itemId);
+                    $legacyItemId = (string) ($parts[1] ?? $itemId);
+                }
+
+                if ($itemId === '' || $legacyItemId === '' || isset($seen[$legacyItemId])) {
+                    continue;
+                }
+                $seen[$legacyItemId] = true;
+                $items[] = ['item_id' => $itemId, 'marketplace_id' => $marketplaceId];
+            }
+        }
+
+        return $items;
+    }
+
+    /**
+     * Fetches raw Buy Browse item responses concurrently, keyed by item id.
+     *
+     * @param array<int, array{id: string, marketplace: string}> $items
+     *
+     * @return array<string, array<string, mixed>|null> raw item responses (null = failed)
+     */
+    private function fetchItemDetailsBatch(array $items): array
+    {
+        if (empty($items)) {
+            return [];
+        }
+
+        $token = $this->getValidAccessToken();
+        if ($token === null || $token === '') {
+            throw new \RuntimeException('LinkBay is not connected to eBay yet.');
+        }
+
+        $results = [];
+
+        $requests = function () use ($items, $token) {
+            foreach ($items as $entry) {
+                $itemId = (string) $entry['id'];
+                $marketplaceId = (string) $entry['marketplace'];
+                if ($itemId === '') {
+                    continue;
+                }
+
+                yield $itemId => new Request(
+                    'GET',
+                    $this->apiBase() . '/buy/browse/v1/item/' . rawurlencode($itemId),
+                    [
+                        'Authorization' => 'Bearer ' . $token,
+                        'Accept' => 'application/json',
+                        'X-EBAY-C-MARKETPLACE-ID' => $marketplaceId,
+                    ]
+                );
+            }
+        };
+
+        $pool = new Pool($this->http(), $requests(), [
+            'concurrency' => self::DETAIL_CONCURRENCY,
+            'fulfilled' => function (\Psr\Http\Message\ResponseInterface $response, string $key) use (&$results): void {
+                try {
+                    $results[$key] = $this->decodeJson((string) $response->getBody());
+                } catch (\Throwable $e) {
+                    $results[$key] = null;
+                }
+            },
+            'rejected' => function (\Throwable $reason, string $key) use (&$results): void {
+                $results[$key] = null;
+            },
+        ]);
+
+        $pool->promise()->wait();
+
+        return $results;
+    }
+
+    /**
+     * Normalizes a raw Buy Browse item response into the module shape.
+     *
+     * @param array<string, mixed> $data
+     */
+    private function normalizeItemDetail(array $data, string $itemId, ?string $itemGroupId, string $marketplaceId): array
+    {
         $images = [];
         $cover = $data['image']['imageUrl'] ?? '';
         if (is_string($cover) && $cover !== '') {
@@ -585,7 +818,7 @@ final class EbayApiClient
         return [
             'item_id' => (string) ($data['itemId'] ?? ''),
             'legacy_item_id' => (string) ($data['legacyItemId'] ?? ''),
-            'marketplace_id' => (string) $resolved,
+            'marketplace_id' => $marketplaceId,
             'sku' => '',
             'title' => (string) ($data['title'] ?? ''),
             'description' => (string) ($data['description'] ?? ''),
@@ -595,7 +828,7 @@ final class EbayApiClient
             'currency' => strtoupper((string) ($data['price']['currency'] ?? '')),
             'category_id' => (string) ($data['categoryId'] ?? ''),
             'category_name' => (string) ($data['categoryPath'] ?? ''),
-            'variations' => $groupId !== null ? $this->fetchGroupVariations($groupId, $resolved) : [],
+            'variations' => $groupId !== null ? $this->fetchGroupVariations($groupId, $marketplaceId) : [],
         ];
     }
 
@@ -879,6 +1112,42 @@ final class EbayApiClient
         $data = $this->restPost('/sell/inventory/v1/bulk_update_price_quantity', ['requests' => $requests], true);
 
         return is_array($data['responses'] ?? null) ? $data['responses'] : [];
+    }
+
+    /**
+     * Pushes the PrestaShop description to an eBay inventory item.
+     *
+     * eBay's createOrReplaceInventoryItem is a complete replace: we first read
+     * the current inventory item so availability/condition/aspects are preserved,
+     * then only change product.description before writing it back.
+     *
+     * @throws \RuntimeException on API failure
+     */
+    public function updateDescription(string $sku, string $description): bool
+    {
+        if ($this->isDemo()) {
+            return true;
+        }
+        if ($sku === '') {
+            return false;
+        }
+
+        $path = '/sell/inventory/v1/inventory_item/' . rawurlencode($sku);
+
+        $item = $this->restGet($path);
+        if (!is_array($item) || empty($item)) {
+            throw new \RuntimeException('eBay inventory item not found for SKU "' . $sku . '".');
+        }
+        unset($item['sku']);
+
+        if (!isset($item['product']) || !is_array($item['product'])) {
+            $item['product'] = [];
+        }
+        $item['product']['description'] = $description;
+
+        $this->restPut($path, $item);
+
+        return true;
     }
 
     /**
@@ -1388,6 +1657,41 @@ final class EbayApiClient
     }
 
     /**
+     * Performs an authenticated PUT request against an eBay REST endpoint.
+     *
+     * @param array<string, mixed> $body
+     *
+     * @return array<string, mixed>
+     *
+     * @throws \RuntimeException on HTTP or API error
+     */
+    private function restPut(string $path, array $body, ?string $marketplaceId = null): array
+    {
+        $token = $this->getValidAccessToken();
+        if ($token === null || $token === '') {
+            throw new \RuntimeException('LinkBay is not connected to eBay yet.');
+        }
+
+        try {
+            $response = $this->sendWithRetry(function () use ($token, $path, $body, $marketplaceId) {
+                return $this->http()->put($this->apiBase() . $path, [
+                    'headers' => [
+                        'Authorization' => 'Bearer ' . $token,
+                        'Accept' => 'application/json',
+                        'Content-Type' => 'application/json',
+                        'X-EBAY-C-MARKETPLACE-ID' => $marketplaceId ?? $this->marketplaceId(),
+                    ],
+                    'json' => $body,
+                ]);
+            });
+        } catch (GuzzleException $e) {
+            throw new \RuntimeException($this->formatRequestError('PUT', $path, $e), 0, $e);
+        }
+
+        return $this->decodeJson((string) $response->getBody());
+    }
+
+    /**
      * Builds a precise, actionable API error message: verb, endpoint, HTTP
      * status and eBay's own explanation.
      */
@@ -1473,7 +1777,7 @@ final class EbayApiClient
             }
 
             if ($status === 401 || $status === 403) {
-                $message .= ' — the eBay connection may have expired; click "Connect to eBay" in the module to reconnect.';
+                $message .= ' - the eBay connection may have expired; click "Connect to eBay" in the module to reconnect.';
             }
         }
 

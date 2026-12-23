@@ -1,6 +1,6 @@
 <?php
 /**
- * FULLPOWEREXHAUST — ajoute la caractéristique « Marque de ligne d'échappement »
+ * FULLPOWEREXHAUST - ajoute la caractéristique « Marque de ligne d'échappement »
  * (Akrapovič, Termignoni, Yoshimura, …), l'associe aux produits et l'ajoute
  * à la recherche facettée. Idempotent (find-or-create).
  *

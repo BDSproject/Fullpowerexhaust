@@ -1,4 +1,4 @@
-# Checklist — Mise en production fastCheckout (Stripe + PayPal)
+# Checklist - Mise en production fastCheckout (Stripe + PayPal)
 
 Checklist complète pour passer la plateforme Beassisted de « prête à coder » à
 « en production ». Cochez chaque case.

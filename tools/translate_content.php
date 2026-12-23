@@ -1,6 +1,6 @@
 <?php
 /**
- * FULLPOWEREXHAUST — traduit le contenu restant en français :
+ * FULLPOWEREXHAUST - traduit le contenu restant en français :
  *   - descriptions meta (footer)
  *   - pages CMS par défaut (livraison, mentions, CGU, à propos, paiement)
  * Usage : php -d memory_limit=768M tools/translate_content.php
@@ -42,7 +42,7 @@ $cms = [
         'meta_title' => 'Mentions légales',
         'meta_description' => 'Mentions légales du site',
         'link_rewrite' => 'mentions-legales',
-        'content' => '<h2>Mentions légales</h2><p>FullPowerExhaust — e-commerce de pièces d\'échappement d\'occasion.</p>',
+        'content' => '<h2>Mentions légales</h2><p>FullPowerExhaust - e-commerce de pièces d\'échappement d\'occasion.</p>',
     ],
     3 => [
         'meta_title' => 'Conditions générales de vente',

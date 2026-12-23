@@ -1,6 +1,6 @@
 <?php
 /**
- * FULLPOWEREXHAUST — complète les traductions manquantes
+ * FULLPOWEREXHAUST - complète les traductions manquantes
  * ---------------------------------------------------------------------------
  * S'appuie sur var/audit-translations.json (produit par tools/audit-translations.php)
  * et écrit les <trans-unit> absents dans les catalogues XLIFF de chaque langue.

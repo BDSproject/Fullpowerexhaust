@@ -1,7 +1,7 @@
 @custom-variant dark (&:is(.dark *));
 
 /*
- * FullPowerExhaust — Design System
+ * FullPowerExhaust - Design System
  * Compatible PrestaShop Hummingbird (Bootstrap 5.3)
  *
  * Migration map (notre token → variable Bootstrap/PS Hummingbird) :
@@ -20,11 +20,11 @@
  *   text-xs (0.75rem)    → Bootstrap $font-size-xs (custom)
  *
  * Breakpoints Bootstrap 5 / Hummingbird :
- *   sm  → 576px   (Tailwind: sm  640px  — delta: +64px)
- *   md  → 768px   (Tailwind: md  768px  — identique)
- *   lg  → 992px   (Tailwind: lg  1024px — delta: +32px)
- *   xl  → 1200px  (Tailwind: xl  1280px — delta: +80px)
- *   xxl → 1400px  (Tailwind: 2xl 1536px — delta: +136px)
+ *   sm  → 576px   (Tailwind: sm  640px  - delta: +64px)
+ *   md  → 768px   (Tailwind: md  768px  - identique)
+ *   lg  → 992px   (Tailwind: lg  1024px - delta: +32px)
+ *   xl  → 1200px  (Tailwind: xl  1280px - delta: +80px)
+ *   xxl → 1400px  (Tailwind: 2xl 1536px - delta: +136px)
  *
  * PS Hummingbird SCSS → notre token CSS :
  *   $primary:        #c8152a   (notre rouge marque)
@@ -57,7 +57,7 @@
   --card-foreground: #f0f0f0;
   --popover: #141414;
   --popover-foreground: #f0f0f0;
-  --primary: #c8152a;                      /* BS5: $primary — rouge marque */
+  --primary: #c8152a;                      /* BS5: $primary - rouge marque */
   --primary-foreground: #ffffff;
   --secondary: #1a1a1a;                    /* BS5: $secondary */
   --secondary-foreground: #f0f0f0;
@@ -75,7 +75,7 @@
   --font-weight-normal: 400;               /* BS5: $font-weight-normal */
   --ring: #c8152a;
 
-  /* ── Border radius — aligné Bootstrap 5 ── */
+  /* ── Border radius - aligné Bootstrap 5 ── */
   --radius: 0.375rem;                      /* BS5: $border-radius */
   --radius-sm: 0.25rem;                    /* BS5: $border-radius-sm */
   --radius-lg: 0.5rem;                     /* BS5: $border-radius-lg */

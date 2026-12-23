@@ -1,6 +1,6 @@
 <?php
 /**
- * FULLPOWEREXHAUST — installation des traductions de modules
+ * FULLPOWEREXHAUST - installation des traductions de modules
  * ---------------------------------------------------------------------------
  * PrestaShop 9 ne charge les traductions d'un module QUE depuis
  * `modules/<module>/translations/<locale>/` (cf. TranslatorLanguageLoader).

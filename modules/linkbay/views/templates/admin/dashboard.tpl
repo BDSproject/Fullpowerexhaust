@@ -56,7 +56,7 @@
                                 </a>
                             {else}
                                 <form method="post" action="{$controller_link|escape:'html':'UTF-8'}">
-                                    <input type="hidden" name="linkbay_token" value="{$csrf_token|escape:'html':'UTF-8'}">
+                                    <input type="hidden" name="token" value="{$csrf_token|escape:'html':'UTF-8'}">
                                     <button type="submit" name="{$problem.fix|escape:'html':'UTF-8'}" class="btn btn-primary">
                                         <i class="material-icons">build</i> {$labels.repair|escape:'html':'UTF-8'}
                                     </button>

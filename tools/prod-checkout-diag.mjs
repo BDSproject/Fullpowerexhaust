@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * FULLPOWEREXHAUST — diagnostic du paiement en production (headless Chrome/CDP)
+ * FULLPOWEREXHAUST - diagnostic du paiement en production (headless Chrome/CDP)
  * ---------------------------------------------------------------------------
  * Déroule le tunnel jusqu'à l'étape PAIEMENT (sans passer commande), puis :
  *   - capture les erreurs JS (console + exceptions + requêtes 4xx/5xx/échec) ;

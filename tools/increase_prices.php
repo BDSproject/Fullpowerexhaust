@@ -1,10 +1,10 @@
 <?php
 /**
- * FULLPOWEREXHAUST — augmentation des prix de vente (marge intégrée)
+ * FULLPOWEREXHAUST - augmentation des prix de vente (marge intégrée)
  * ---------------------------------------------------------------------------
  * Rehausse les prix de vente de tous les produits d'un pourcentage donné,
  * pour intégrer les frais de paiement (commission Stripe) directement dans le
- * prix — option légale, contrairement à une « surcharge carte ».
+ * prix - option légale, contrairement à une « surcharge carte ».
  *
  * ⚠️ Le coefficient est MULTIPLICATIF : relancer l'outil applique de nouveau
  *    la hausse (effet composé). Notez le pourcentage déjà appliqué.

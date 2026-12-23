@@ -38,6 +38,7 @@ final class LinkBayProduct
     private string $marketplaceId = '';
     private ?float $bufferPercent = null;
     private int $lastSyncedQuantity = 0;
+    private ?string $lastSyncedDescription = null;
     private ?string $lastSyncDate = null;
     private string $syncStatus = 'pending';
     private float $basePrice = 0.0;
@@ -140,6 +141,18 @@ final class LinkBayProduct
     public function setLastSyncedQuantity(int $lastSyncedQuantity): self
     {
         $this->lastSyncedQuantity = $lastSyncedQuantity;
+
+        return $this;
+    }
+
+    public function getLastSyncedDescription(): ?string
+    {
+        return $this->lastSyncedDescription;
+    }
+
+    public function setLastSyncedDescription(?string $lastSyncedDescription): self
+    {
+        $this->lastSyncedDescription = $lastSyncedDescription;
 
         return $this;
     }
@@ -301,6 +314,9 @@ final class LinkBayProduct
         if (isset($row['last_synced_quantity'])) {
             $entity->setLastSyncedQuantity((int) $row['last_synced_quantity']);
         }
+        if (array_key_exists('last_synced_description', $row)) {
+            $entity->setLastSyncedDescription($row['last_synced_description'] !== null ? (string) $row['last_synced_description'] : null);
+        }
         if (isset($row['last_sync_date'])) {
             $entity->setLastSyncDate($row['last_sync_date'] ? (string) $row['last_sync_date'] : null);
         }
@@ -348,6 +364,7 @@ final class LinkBayProduct
             'marketplace_id' => $this->marketplaceId,
             'buffer_percent' => $this->bufferPercent,
             'last_synced_quantity' => $this->lastSyncedQuantity,
+            'last_synced_description' => $this->lastSyncedDescription,
             'last_sync_date' => $this->lastSyncDate,
             'sync_status' => $this->syncStatus,
             'base_price' => $this->basePrice,

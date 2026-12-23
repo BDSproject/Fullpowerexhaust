@@ -1,6 +1,6 @@
 <?php
 /**
- * FULLPOWEREXHAUST — régénération des vignettes au fond du thème
+ * FULLPOWEREXHAUST - régénération des vignettes au fond du thème
  * ---------------------------------------------------------------------------
  * PrestaShop génère les vignettes en complétant l'image avec du BLANC
  * (classes/ImageManager.php → imagefilledrectangle(..., 255, 255, 255)).

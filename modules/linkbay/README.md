@@ -11,7 +11,7 @@ a cron endpoint.
 - OAuth2 connection to an eBay account (with automatic token refresh).
 - Automatic import of every active eBay listing.
 - Manual import by browsing eBay categories and selecting specific items.
-- **eBay order import** — orders made on eBay are recreated in PrestaShop
+- **eBay order import** - orders made on eBay are recreated in PrestaShop
   (customer, address, products) and marked as paid, via the Sell Fulfillment
   API. The `ORDER_CHANGED` webhook imports them **almost instantly** and the
   PrestaShop stock is decremented automatically, so no stock error is possible
@@ -23,9 +23,9 @@ a cron endpoint.
 - Bidirectional stock synchronization (eBay ↔ PrestaShop) via cron.
 - Multi-variation support (attributes + combinations with per-combination SKU).
 - Category mapping (eBay category → PrestaShop category).
-- **Visual dashboard** — a checklist of the problems to fix, each with a
+- **Visual dashboard** - a checklist of the problems to fix, each with a
   one-click "repair automatically" action.
-- **Competitive price rules (dynamic pricing)** — adjust the eBay price
+- **Competitive price rules (dynamic pricing)** - adjust the eBay price
   automatically according to your stock (e.g. "stock > 50 → −5%", "stock < 5
   → +10%").
 - Action logs and error tracking.
@@ -34,7 +34,7 @@ a cron endpoint.
 
 - PHP 7.4 or higher.
 - PrestaShop 1.7.8+ / 8.0+ / 9.0+.
-- Guzzle 7 — declared as a Composer dependency and bundled in the module's
+- Guzzle 7 - declared as a Composer dependency and bundled in the module's
   `vendor/` directory (PrestaShop 8 already ships Guzzle, PrestaShop 9 does not).
 
 ## Installation
@@ -52,9 +52,22 @@ a cron endpoint.
 
 > **No eBay developer account, no code to enter.** The eBay application is
 > provided by Beassisted as a single shared keyset and a single shared redirect
-> target (the hosted activation service). You just click **Connect to eBay** —
+> target (the hosted activation service). You just click **Connect to eBay** -
 > eBay redirects through the activation service and the tokens land back in
 > your shop automatically.
+
+> ⚠️ **Attention - maintenance mode.** The module cannot be set up while your
+> shop is in **maintenance mode**: the OAuth callback is a front-office URL and
+> the maintenance page blocks it, so the "Connect to eBay" flow cannot
+> complete. Disable maintenance mode (**Shop Parameters → General →
+> Maintenance → "Enable shop"**) before connecting, then you can re-enable it
+> once the connection is established.
+
+> ⏱️ **Import duration.** The first import can take several minutes depending on
+> the number of products (5 minutes or more - over 2 hours for some shops with
+> more than 500 products). The automatic import runs in the background through
+> the lazy cron, so the shop stays usable; the manual import from the Import
+> page waits until it is finished.
 
 1. In the back office go to **LinkBay → Configuration**.
 2. Click **Connect to eBay** and authorize your seller account on eBay. The
@@ -69,17 +82,18 @@ a cron endpoint.
    assigns the rule, so the shop displays the same tax-included price as eBay
    (variation prices included). Leave "No tax rule" to import prices as-is.
    International taxes (customs, IOSS, destination VAT) are collected by eBay
-   itself — the module does not duplicate them.
+   itself - the module does not duplicate them.
 
 The **Logs** section shows import and synchronization activity.
 
 ## Demo mode (try without an eBay account)
 
-The configuration page has a **Demo mode** toggle. When enabled, the module
+The configuration page has a **Demo mode** toggle, **disabled by default**: a fresh
+install is ready for the real connection immediately. When enabled, the module
 serves a realistic **simulated eBay catalog** (fake listings, categories, stock
 and variations) instead of calling the real eBay API, so a prospect can test the
-whole flow — import into PrestaShop, combinations, stock sync, dashboard, dynamic
-pricing — on a fresh shop with **no eBay account and no credentials**. A warning
+whole flow - import into PrestaShop, combinations, stock sync, dashboard, dynamic
+pricing - on a fresh shop with **no eBay account and no credentials**. A warning
 banner stays visible while it is active, and the demo catalog never deactivates
 the products of a real eBay connection. Disable it to connect the real account.
 
@@ -110,7 +124,7 @@ The page stays light on purpose:
 ## Dashboard (problems to fix)
 
 The **Dashboard** menu entry shows a checklist of only the issues that need
-your attention — never raw logs. Each item carries a count and a
+your attention - never raw logs. Each item carries a count and a
 **Repair automatically** button:
 
 - **The module is not connected to eBay / credentials incomplete / username
@@ -137,7 +151,7 @@ fresh error and stays visible.
 
 ## Cron / stock synchronization
 
-> **The synchronization runs automatically — no cron job to configure.** The
+> **The synchronization runs automatically - no cron job to configure.** The
 > module uses a "lazy cron": on every page view, it checks whether the sync is
 > due (based on the *cron frequency* setting) and, when needed, fires a
 > background request to its own endpoint so the sync runs without slowing the
@@ -158,11 +172,11 @@ The exact URL (with your secret token) is shown on the configuration page.
 
 The `type` parameter accepts:
 
-- `stock` — run stock synchronization only,
-- `import` — run automatic import only (respects the *Enable automatic import* setting),
-- `price` — run the dynamic price rules only,
-- `orders` — run the order import only,
-- `all` — run everything (default).
+- `stock` - run stock synchronization only,
+- `import` - run automatic import only (respects the *Enable automatic import* setting),
+- `price` - run the dynamic price rules only,
+- `orders` - run the order import only,
+- `all` - run everything (default).
 
 Synchronization is bidirectional:
 
@@ -181,23 +195,23 @@ Stock changes made in the back office are detected through the
 The configuration page contains a **Competitive price rules** card. Each rule
 combines a stock condition with a price adjustment:
 
-- **If stock is above X** — e.g. *above 50*, adjust the eBay price by **−5%**
+- **If stock is above X** - e.g. *above 50*, adjust the eBay price by **−5%**
   to sell the surplus off.
-- **If stock is below Y** — e.g. *below 5*, adjust by **+10%** to maximize the
+- **If stock is below Y** - e.g. *below 5*, adjust by **+10%** to maximize the
   margin on scarcity.
 - Rules are evaluated by **priority** (lowest first); the first matching rule
   wins. Between the two bounds, no rule applies and the base eBay price is
   kept.
 
-The adjustment is always computed from the **base price** — the eBay price at
-the last import — so percentages never compound on themselves. A per-product
+The adjustment is always computed from the **base price** - the eBay price at
+the last import - so percentages never compound on themselves. A per-product
 table shows the current stock, base price, matched rule, target price and its
 status. Rules are evaluated on every cron run (`type=price`, or the full
 `all`), and can also be triggered manually with **Apply the rules now**.
 
 Two honest limitations, by design:
 
-- **Classic listings** (without a SKU) cannot be updated by API — eBay offers
+- **Classic listings** (without a SKU) cannot be updated by API - eBay offers
   no seller-side endpoint to change their price. The module computes the
   target and marks the product *Classic listing (eBay forbids API price
   changes)*. Enable **"Also apply the computed price to the PrestaShop
@@ -226,7 +240,7 @@ For consistency the module uses eBay's **REST APIs**:
 - **Commerce Taxonomy API** (`/commerce/taxonomy/v1`) for category browsing.
 
 OAuth scopes requested: the base scope (`https://api.ebay.com/oauth/api_scope`)
-and `https://api.ebay.com/oauth/api_scope/sell.inventory` — both must be
+and `https://api.ebay.com/oauth/api_scope/sell.inventory` - both must be
 enabled for the application keyset in the eBay developer portal. The deprecated
 Trading API (now returning `410 Gone`) is no longer used.
 
@@ -258,7 +272,7 @@ account deletion requests).
 > eBay does **not** offer seller-side webhooks for item quantity or price
 > changes (the item topics are buyer-side, reserved to eBay Partner Network
 > partners). Stock and price synchronization therefore run through the
-> scheduled cron — this is the same situation for every eBay seller.
+> scheduled cron - this is the same situation for every eBay seller.
 
 ## Database tables
 
@@ -282,7 +296,7 @@ docker-compose up -d    # start PrestaShop + MariaDB
 ```
 
 - Shop: <http://localhost:8080>
-- Admin: <http://localhost:8080/admin> — `admin@beassisted.fr` / `admin123456`
+- Admin: <http://localhost:8080/admin> - `admin@beassisted.fr` / `admin123456`
 - The module is mounted at `modules/linkbay`; edits appear immediately (clear the
   cache after structural changes: `docker exec linkbay-prestashop-1 rm -rf var/cache/prod`).
 

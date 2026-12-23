@@ -1,6 +1,6 @@
 <?php
 /**
- * FULLPOWEREXHAUST — attache des images aux produits de démo.
+ * FULLPOWEREXHAUST - attache des images aux produits de démo.
  * Usage : php -d memory_limit=768M tools/add_demo_images.php
  */
 
@@ -33,7 +33,7 @@ foreach ($map as $idProduct => $src) {
         'SELECT COUNT(*) FROM ' . _DB_PREFIX_ . 'image WHERE id_product = ' . (int) $idProduct . ' AND cover = 1'
     );
     if ($hasCover) {
-        echo "— produit #{$idProduct} a déjà une image, ignoré\n";
+        echo "- produit #{$idProduct} a déjà une image, ignoré\n";
         continue;
     }
 

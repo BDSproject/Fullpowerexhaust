@@ -2,7 +2,7 @@
  * For the full copyright and license information, please view the LICENSE
  * file that was distributed with this source code.
  *
- * FULLPOWEREXHAUST — badges produit.
+ * FULLPOWEREXHAUST - badges produit.
  *
  * Le badge « Neuf » affiché par défaut est le flag `new` de PrestaShop : il
  * signifie « produit ajouté récemment » (ProductLazyArray::getNew()) et NON

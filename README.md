@@ -1,4 +1,4 @@
-# FullPowerExhaust — Guide de modification
+# FullPowerExhaust - Guide de modification
 
 Boutique PrestaShop 9 d'échappements d'occasion, avec un thème personnalisé
 **Hummingbird** restylé pour coller au design Figma (dark theme, typographie
@@ -87,7 +87,7 @@ PrestaShop, et ils sont **traduits** :
 - **« Connexion »** → `themes/hummingbird/modules/ps_customersignin/ps_customersignin.tpl`
   (chaîne `{l s='Sign in' d='Shop.Theme.Actions'}`, traduite « Connexion » en français)
 - **« Panier »** → `themes/hummingbird/modules/ps_shoppingcart/ps_shoppingcart.tpl`
-  (chaîne `{l s='Cart' d='Shop.Theme.Checkout'}`, masquée par le CSS — icône seule)
+  (chaîne `{l s='Cart' d='Shop.Theme.Checkout'}`, masquée par le CSS - icône seule)
 
 > Pour changer le mot **Connexion**, deux options :
 > 1. Remplacer `{l s='Sign in' d='Shop.Theme.Actions'}` par le texte en dur
@@ -271,11 +271,11 @@ git push                      # envoyer sur GitHub (branche main)
 À lancer depuis la racine avec `php tools/<script>.php` (utile pour les données
 de démo, pas pour les retouches de texte courantes) :
 
-- `install_french.php` — installer la langue française
-- `create_demo_categories.php` / `create_demo_products.php` / `create_demo_manufacturers.php` — données de démo
-- `add_demo_images.php` — images de démo
-- `create_legal_pages.php` — générer les pages légales CMS
-- `translate_to_french.php` / `translate_content.php` / `add_missing_fr.php` — traductions FR
+- `install_french.php` - installer la langue française
+- `create_demo_categories.php` / `create_demo_products.php` / `create_demo_manufacturers.php` - données de démo
+- `add_demo_images.php` - images de démo
+- `create_legal_pages.php` - générer les pages légales CMS
+- `translate_to_french.php` / `translate_content.php` / `add_missing_fr.php` - traductions FR
 
 ---
 

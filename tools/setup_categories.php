@@ -1,6 +1,6 @@
 <?php
 /**
- * FULLPOWEREXHAUST — structure les catégories PrestaShop et y relie les produits.
+ * FULLPOWEREXHAUST - structure les catégories PrestaShop et y relie les produits.
  *
  * Crée l'arborescence :
  *   Accueil

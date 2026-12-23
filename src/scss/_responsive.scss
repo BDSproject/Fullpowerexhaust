@@ -2,10 +2,12 @@
 // Correctifs responsive
 // ============================================================================
 
-// Tablette (768px → 991px) : réduire le logo et l'espacement de la nav centrée,
-// et passer le compte en icône seule (libellé « Connexion » masqué) pour éviter
-// tout chevauchement avec les actions de droite.
-@media (max-width: 991.98px) {
+// Tablette / petit écran (< 1200px) : réduire le logo et l'espacement de la nav
+// centrée, et passer le compte en icône seule (libellé « Connexion » masqué)
+// pour éviter tout chevauchement avec les actions de droite. La nav centrée
+// n'apparaît qu'à partir de 992px (cf. _header.scss) ; entre 992px et 1200px,
+// ces réductions lui laissent la place nécessaire.
+@media (max-width: 1199.98px) {
   .site-header__logo { font-size: 1.25rem; }
   .site-header__nav { gap: 1rem; }
   #_desktop_ps_customersignin .header-block__title { display: none; }
@@ -20,7 +22,7 @@
   .site-header__logo { font-size: clamp(1rem, 4.4vw, 1.2rem); letter-spacing: 0.08em; }
 
   // Actions : uniquement burger + langue + panier. Le compte et la recherche
-  // passent dans le menu, où ils disposent de vraies cibles tactiles — sans
+  // passent dans le menu, où ils disposent de vraies cibles tactiles - sans
   // cela, les icônes débordaient de 52 px hors de l'écran en 390 px.
   .site-header__actions { gap: 0.125rem; }
   .site-header__icon { display: none; }                    // loupe → menu
@@ -36,6 +38,35 @@
 
   // Compte + panier en icône seule sur mobile (pas de libellé)
   .header-block__title { display: none !important; }
+}
+
+// Catalogue : filtres plein largeur sur mobile (aucun chevauchement, champs
+// empilés verticalement au lieu de déborder de l'écran).
+@media (max-width: 575.98px) {
+  .catalog-filterbar { gap: 0.75rem; }
+
+  .filter-control {
+    flex: 1 1 100%;
+    min-width: 0;
+  }
+
+  .filter-control__select {
+    width: 100%;
+    min-width: 0;
+  }
+
+  .filter-control__price { flex-wrap: wrap; }
+
+  .filter-control__input {
+    flex: 1 1 auto;
+    width: auto;
+    min-width: 0;
+  }
+
+  .filter-control--actions {
+    flex-direction: row;
+    align-items: center;
+  }
 }
 
 // Respect des préférences de réduction de mouvement

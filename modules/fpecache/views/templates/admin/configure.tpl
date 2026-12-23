@@ -1,4 +1,4 @@
-{* FullPowerExhaust Cache — page d'administration *}
+{* FullPowerExhaust Cache - page d'administration *}
 
 <div class="fpe-cache panel">
   <div class="panel-heading">
@@ -44,7 +44,7 @@
           </form>
           <p class="text-muted" style="margin-top:8px;">
             Le SDK JavaScript de PayPal (~250 Ko) et son CSS sont retirés des fiches
-            produit, du panier et de l'accueil tant que cette option est cochée —
+            produit, du panier et de l'accueil tant que cette option est cochée -
             ils restent actifs sur le tunnel de commande, où le paiement en a besoin.
             Décochez si vous utilisez le bouton PayPal express sur les fiches produit.
           </p>
@@ -60,27 +60,27 @@
           </thead>
           <tbody>
             <tr class="{if $fpe.settings.smarty.force_compile != 0}danger{/if}">
-              <td>Smarty — recompilation forcée</td>
+              <td>Smarty - recompilation forcée</td>
               <td>{$fpe.settings.smarty.force_compile}</td>
               <td>0</td>
             </tr>
             <tr class="{if $fpe.settings.smarty.clear_cache != 'never'}danger{/if}">
-              <td>Smarty — purge du cache</td>
+              <td>Smarty - purge du cache</td>
               <td>{$fpe.settings.smarty.clear_cache}</td>
               <td>never</td>
             </tr>
             <tr>
-              <td>Smarty — cache</td>
+              <td>Smarty - cache</td>
               <td>{if $fpe.settings.smarty.cache}Activé{else}Désactivé{/if}</td>
               <td>Activé</td>
             </tr>
             <tr class="{if !$fpe.settings.ccc.css}warning{/if}">
-              <td>CCC — CSS combiné</td>
+              <td>CCC - CSS combiné</td>
               <td>{if $fpe.settings.ccc.css}Activé{else}Désactivé{/if}</td>
               <td>Activé</td>
             </tr>
             <tr class="{if !$fpe.settings.ccc.js}warning{/if}">
-              <td>CCC — JS combiné</td>
+              <td>CCC - JS combiné</td>
               <td>{if $fpe.settings.ccc.js}Activé{else}Désactivé{/if}</td>
               <td>Activé</td>
             </tr>
@@ -97,7 +97,7 @@
             <tr>
               <td>Cache système (parameters.php)</td>
               <td>
-                {if $fpe.settings.system.enable}{$fpe.settings.system.system|default:'—'}{else}Désactivé{/if}
+                {if $fpe.settings.system.enable}{$fpe.settings.system.system|default:'-'}{else}Désactivé{/if}
               </td>
               <td>Memcached si disponible</td>
             </tr>

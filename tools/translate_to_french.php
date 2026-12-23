@@ -1,6 +1,6 @@
 <?php
 /**
- * FULLPOWEREXHAUST — complète la traduction française :
+ * FULLPOWEREXHAUST - complète la traduction française :
  *   1. traduit les titres de pages (meta_lang) : Panier, Contact, etc.
  *   2. ajoute les traductions de thème manquantes (Latest arrivals, Add to cart %name%, …)
  * Usage : php -d memory_limit=768M tools/translate_to_french.php

@@ -1,6 +1,6 @@
 <?php
 /**
- * FULLPOWEREXHAUST — traduit le contenu custom (templates + données) en
+ * FULLPOWEREXHAUST - traduit le contenu custom (templates + données) en
  * anglais, espagnol et italien.
  *
  * 1. Génère les fichiers XLF du domaine Shop.Theme.FullPowerExhaust
@@ -37,7 +37,7 @@ $map = [
     'Mentions légales' => ['Legal notice', 'Aviso legal', 'Note legali'],
     'Politique de confidentialité' => ['Privacy policy', 'Política de privacidad', 'Informativa sulla privacy'],
 
-    // Accueil — hero
+    // Accueil - hero
     'Lignes d\'occasion · Toutes marques' => ['Used exhaust lines · All brands', 'Líneas de ocasión · Todas las marcas', 'Linee usate · Tutti i marchi'],
     'Sonorité' => ['Sound', 'Sonido', 'Suono'],
     'Performance' => ['Performance', 'Rendimiento', 'Prestazioni'],

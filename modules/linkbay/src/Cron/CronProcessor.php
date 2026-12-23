@@ -44,6 +44,8 @@ final class CronProcessor
     public const TYPE_IMPORT = 'import';
     public const TYPE_PRICE = 'price';
     public const TYPE_ORDERS = 'orders';
+    public const TYPE_QUEUE = 'queue';
+    public const TYPE_PROGRESS = 'progress';
     public const TYPE_ALL = 'all';
 
     private \Context $context;
@@ -100,6 +102,12 @@ final class CronProcessor
             } catch (\Throwable $e) {
                 $result['prestashop_to_ebay'] = ['error' => $e->getMessage()];
             }
+
+            try {
+                $result['descriptions_to_ebay'] = $stockSynchronizer->syncDescriptionsToEbay();
+            } catch (\Throwable $e) {
+                $result['descriptions_to_ebay'] = ['error' => $e->getMessage()];
+            }
         }
 
         if ($type === self::TYPE_PRICE || $type === self::TYPE_ALL) {
@@ -114,6 +122,18 @@ final class CronProcessor
             } catch (\Throwable $e) {
                 $result['price_rules'] = ['error' => $e->getMessage()];
             }
+        }
+
+        if ($type === self::TYPE_QUEUE) {
+            try {
+                $result['queue'] = $importManager->processQueuedImport(15, 35);
+            } catch (\Throwable $e) {
+                $result['queue'] = ['error' => $e->getMessage()];
+            }
+        }
+
+        if ($type === self::TYPE_PROGRESS) {
+            $result['progress'] = $importManager->readProgress();
         }
 
         if ($type === self::TYPE_ORDERS || $type === self::TYPE_ALL) {

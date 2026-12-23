@@ -1,6 +1,6 @@
 <?php
 /**
- * CLI — signe et envoie un webhook PayPal (PAYMENT.CAPTURE.COMPLETED) au backend.
+ * CLI - signe et envoie un webhook PayPal (PAYMENT.CAPTURE.COMPLETED) au backend.
  * Usage : php fire-webhook.php <backend_url> <webhook_id> <order_id> <cert_url>
  * Affiche le code HTTP renvoyé par le backend.
  */

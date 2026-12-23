@@ -41,6 +41,11 @@ class LinkBayCronModuleFrontController extends ModuleFrontController
     {
         header('Content-Type: application/json; charset=utf-8');
 
+        // L'import est un traitement long (téléchargement + redimensionnement
+        // des images) : on lève la limite de temps pour ce point d'entrée
+        // protégé par jeton, afin qu'il ne soit jamais interrompu à 30 s.
+        @set_time_limit(0);
+
         $token = (string) Tools::getValue('token', '');
 
         if (!CronProcessor::validateToken($token)) {
@@ -55,6 +60,8 @@ class LinkBayCronModuleFrontController extends ModuleFrontController
             CronProcessor::TYPE_IMPORT,
             CronProcessor::TYPE_PRICE,
             CronProcessor::TYPE_ORDERS,
+            CronProcessor::TYPE_QUEUE,
+            CronProcessor::TYPE_PROGRESS,
             CronProcessor::TYPE_ALL,
         ];
         if (!in_array($type, $allowedTypes, true)) {

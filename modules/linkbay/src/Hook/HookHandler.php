@@ -163,13 +163,30 @@ final class HookHandler
             return;
         }
 
-        $this->fireBackgroundRequest($this->cronUrl($token));
+        self::fireBackgroundRequest(self::cronUrl($token));
+    }
+
+    /**
+     * Triggers a background cron run (used after enqueuing an import so the
+     * queue keeps draining without any page load).
+     */
+    public static function triggerBackgroundCron(string $type = 'queue'): void
+    {
+        $token = (string) \Configuration::get(Config::CRON_TOKEN);
+        if ($token === '') {
+            return;
+        }
+
+        $base = \Tools::getShopDomainSsl(true) . __PS_BASE_URI__;
+        $url = $base . 'index.php?fc=module&module=linkbay&controller=cron&token=' . urlencode($token) . '&type=' . urlencode($type);
+
+        self::fireBackgroundRequest($url);
     }
 
     /**
      * Builds the module's own cron URL from the current shop domain.
      */
-    private function cronUrl(string $token): string
+    private static function cronUrl(string $token): string
     {
         $base = \Tools::getShopDomainSsl(true) . __PS_BASE_URI__;
 
@@ -179,7 +196,7 @@ final class HookHandler
     /**
      * Sends a non-blocking GET request so the cron runs in its own process.
      */
-    private function fireBackgroundRequest(string $url): void
+    private static function fireBackgroundRequest(string $url): void
     {
         $parts = parse_url($url);
         if (!is_array($parts) || empty($parts['host'])) {

@@ -1,8 +1,8 @@
 // ============================================================================
-// Header — BEM (.site-header) — fidèle au Figma
+// Header - BEM (.site-header) - fidèle au Figma
 // ============================================================================
 
-// Hauteur du header fixe — source unique de vérité, réutilisée pour la
+// Hauteur du header fixe - source unique de vérité, réutilisée pour la
 // compensation du <body> (évite tout recouvrement du contenu par le header).
 :root {
   --fpe-header-h: 4rem;
@@ -76,13 +76,16 @@ body {
 
 .site-header__logo-accent { color: var(--fpe-primary); }
 
-// Navigation : Accueil / Catalogue / Contact — centrée au milieu de la navbar
+// Navigation : Accueil / Catalogue / Contact - centrée au milieu de la navbar.
+// Affichée à partir de 992px seulement : en dessous, le logo + les actions
+// (compte, panier, sélecteur de langue) ne laissent pas la place à la nav
+// centrée sans chevauchement → on bascule sur le menu burger.
 .site-header__nav {
   display: none;
   align-items: center;
   gap: 2rem;
 
-  @media (min-width: 768px) {
+  @media (min-width: 992px) {
     display: flex;
     position: absolute;
     top: 50%;
@@ -125,7 +128,7 @@ body {
   margin-left: auto;
 }
 
-// Icône de recherche — cible tactile d'au moins 40×40 px
+// Icône de recherche - cible tactile d'au moins 40×40 px
 .site-header__icon {
   display: inline-flex;
   align-items: center;
@@ -139,7 +142,7 @@ body {
   &:hover { color: var(--fpe-fg); }
 }
 
-// Burger mobile (menu offcanvas) — visible uniquement sous 768px
+// Burger (menu offcanvas) - visible sous 992px, où la nav centrée est masquée
 .site-header__burger {
   display: inline-flex;
   align-items: center;
@@ -156,7 +159,7 @@ body {
 
   &:hover { color: var(--fpe-fg); }
 
-  @media (min-width: 768px) { display: none; }
+  @media (min-width: 992px) { display: none; }
 }
 
 // Menu mobile (offcanvas) : Accueil / Catalogue / Contact
@@ -242,7 +245,7 @@ body {
   }
 }
 
-// Compte + panier (modules PrestaShop) — icônes seules, comme le Figma
+// Compte + panier (modules PrestaShop) - icônes seules, comme le Figma
 .header-block__action-btn {
   display: inline-flex;
   align-items: center;
@@ -306,7 +309,7 @@ body {
 .ps-searchbar__magnifier { color: var(--fpe-muted-fg); }
 
 // ----------------------------------------------------------------------------
-// Menu mobile — recherche et réglages complémentaires
+// Menu mobile - recherche et réglages complémentaires
 // ----------------------------------------------------------------------------
 .site-header__offcanvas-search {
   display: flex;
@@ -351,7 +354,7 @@ body {
   }
 }
 
-// Drapeau de langue (mobile) — ouvre le menu
+// Drapeau de langue (mobile) - ouvre le menu
 .site-header__lang-btn {
   display: inline-flex;
   align-items: center;

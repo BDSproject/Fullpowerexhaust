@@ -1,6 +1,6 @@
 <?php
 /**
- * FULLPOWEREXHAUST — purge des caches du thème (CCC CSS/JS + cache Smarty)
+ * FULLPOWEREXHAUST - purge des caches du thème (CCC CSS/JS + cache Smarty)
  * ---------------------------------------------------------------------------
  * PrestaShop combine les CSS/JS du thème dans
  *   themes/hummingbird/assets/cache/theme-*.css

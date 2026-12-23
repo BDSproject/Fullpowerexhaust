@@ -1,6 +1,6 @@
 <?php
 /**
- * Mock PayPal — serveur de test pour l'intégration Beassisted Pay (PayPal).
+ * Mock PayPal - serveur de test pour l'intégration Beassisted Pay (PayPal).
  * Simule les endpoints PayPal Commerce Platform utilisés par le backend, sans
  * compte partenaire réel, et signe de vrais webhooks (RSA-SHA256) pour tester
  * la vérification de signature du backend.

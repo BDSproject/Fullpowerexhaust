@@ -76,6 +76,7 @@ final class EbayProductMapper
 
         return [
             'ebay_item_id' => (string) ($item['item_id'] ?? ''),
+            'legacy_item_id' => (string) ($item['legacy_item_id'] ?? ''),
             'marketplace_id' => (string) ($item['marketplace_id'] ?? ''),
             'title' => (string) ($item['title'] ?? ''),
             'description' => $this->cleanDescription((string) ($item['description'] ?? '')),

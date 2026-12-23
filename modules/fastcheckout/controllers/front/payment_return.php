@@ -1,6 +1,6 @@
 <?php
 /**
- * fastCheckout — retour du client depuis la page hébergée du processeur.
+ * fastCheckout - retour du client depuis la page hébergée du processeur.
  *   - Stripe : session_id={CHECKOUT_SESSION_ID} (remplacé par Stripe) ;
  *   - PayPal : ?token={order_id}&PayerID=… ;
  *   - annulation : renvoie vers le tunnel.

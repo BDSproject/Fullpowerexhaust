@@ -1,4 +1,4 @@
-# fastCheckout (Stripe Connect + PayPal) — plateforme Beassisted
+# fastCheckout (Stripe Connect + PayPal) - plateforme Beassisted
 
 Module de paiement **distribué** pour PrestaShop, branché sur la plateforme
 **Beassisted**. Connexion en un clic, aucune clé à saisir, back-office minimal.
@@ -88,7 +88,7 @@ commissions** perçues par Beassisted.
 
 - Devise **EUR** uniquement.
 - Un seul article de ligne (le total TTC).
-- Stockage JSON (`merchants.json` / `payments.json`) avec écritures atomiques —
+- Stockage JSON (`merchants.json` / `payments.json`) avec écritures atomiques -
   suffisant pour un démarrage ; migrer vers SQL avant un fort volume.
 
 ## Note fiscale

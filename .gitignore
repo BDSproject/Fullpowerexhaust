@@ -38,6 +38,11 @@ Thumbs.db
 !deploy/*.sql
 /dump.sql
 
-# ── Caches CCC générés (thème) — régénérés automatiquement, jamais versionnés ──
+# ── Caches CCC générés (thème) - régénérés automatiquement, jamais versionnés ──
 themes/*/assets/cache/
 var/cache/
+
+# ── Archives et sauvegardes locales ──
+/modules/linkbay/linkbay.zip
+*.custom_bak
+

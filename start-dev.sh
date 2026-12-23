@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 #
-# FULLPOWEREXHAUST — serveur de développement local
+# FULLPOWEREXHAUST - serveur de développement local
 # Démarre PrestaShop 9 (mode dev) sur http://localhost:8000
 #
 # Prérequis : PHP 8.x + MySQL local avec la base fullpowerexhaust_dev

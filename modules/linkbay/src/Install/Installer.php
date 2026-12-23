@@ -44,6 +44,7 @@ final class Installer
         'linkbay_price_rule',
         'linkbay_taxonomy_cache',
         'linkbay_order',
+        'linkbay_import_queue',
     ];
 
     private \Module $module;

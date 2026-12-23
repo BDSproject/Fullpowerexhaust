@@ -1,4 +1,4 @@
-# Grille tarifaire — fastCheckout (modèle « boutique offerte »)
+# Grille tarifaire - fastCheckout (modèle « boutique offerte »)
 
 > Document **transparent**, remis au Marchand lors de la souscription et intégré
 > au contrat. Il détaille précisément ce que le Marchand paie et ce qu'il reçoit.
@@ -48,7 +48,7 @@ Ces frais peuvent évoluer selon les conditions de Stripe et de PayPal.
 
 ---
 
-## Ce que le Marchand reçoit (net) — carte bancaire via Stripe
+## Ce que le Marchand reçoit (net) - carte bancaire via Stripe
 
 | Montant TTC | Commission Beassisted | Frais Stripe | Coût total | **Reversé au Marchand** |
 |---|---:|---:|---:|---:|

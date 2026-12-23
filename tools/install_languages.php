@@ -1,6 +1,6 @@
 <?php
 /**
- * FULLPOWEREXHAUST — installe/active les langues (anglais, espagnol, italien).
+ * FULLPOWEREXHAUST - installe/active les langues (anglais, espagnol, italien).
  * Nécessite le boot du kernel Symfony (conteneur requis par Language::installLanguagePack).
  *
  * Usage : php -d memory_limit=768M tools/install_languages.php

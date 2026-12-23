@@ -1,6 +1,6 @@
 {**
- * FULLPOWEREXHAUST — barre de filtres du catalogue.
- * Généré par tools/generate_filter_bar.php — ne pas éditer à la main.
+ * FULLPOWEREXHAUST - barre de filtres du catalogue.
+ * Généré par tools/generate_filter_bar.php - ne pas éditer à la main.
  *}
 {* Recherche : le champ est placé ici (pages catalogue et recherche), et non
    dans l’en-tête, conformément au design. *}
@@ -249,7 +249,7 @@
     <label class="filter-control__label" for="filter-price-min">{l s='Prix' d='Shop.Theme.FullPowerExhaust'}</label>
     <div class="filter-control__price">
       <input type="number" id="filter-price-min" class="filter-control__input" placeholder="Min" min="0" step="1">
-      <span class="filter-control__sep">—</span>
+      <span class="filter-control__sep">-</span>
       <input type="number" id="filter-price-max" class="filter-control__input" placeholder="Max" min="0" step="1">
     </div>
   </div>

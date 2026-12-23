@@ -1,5 +1,4 @@
 <?php
-
 global $_MODULE;
 $_MODULE = [];
 $_MODULE['<{linkbay}prestashop>linkbay_2203d1ee82962761cf4dc7dcba766b07'] = 'LinkBay';
@@ -89,7 +88,7 @@ $_MODULE['<{linkbay}prestashop>linkbay_3724efb1ee76106e1b13919c0af72f2e'] = 'Nes
 $_MODULE['<{linkbay}prestashop>linkbay_a82ff0969742bd06a0089f5102755dc8'] = 'Percentuale dello stock da inviare';
 $_MODULE['<{linkbay}prestashop>linkbay_10b9cd40a952d95cc41e35989e4d05ca'] = 'Quantità fissa da tenere di riserva';
 $_MODULE['<{linkbay}prestashop>linkbay_6f0b957db549c8153cc2fab8f5e3bcfc'] = 'Valore (% o quantità)';
-$_MODULE['<{linkbay}prestashop>linkbay_5b671abc110051e6a9a7ec052abdb09d'] = 'Scorta per prodotto (% dello stock da inviare — vuoto = usa il valore predefinito)';
+$_MODULE['<{linkbay}prestashop>linkbay_5b671abc110051e6a9a7ec052abdb09d'] = 'Scorta per prodotto (% dello stock da inviare - vuoto = usa il valore predefinito)';
 $_MODULE['<{linkbay}prestashop>linkbay_b2f6975e88cbb7aac5689706d2b106c0'] = 'Salva le scorte';
 $_MODULE['<{linkbay}prestashop>linkbay_ab4c0e0ad4c8640940e166ba0efbd776'] = 'Scorte di sicurezza salvate (%count% prodotti).';
 $_MODULE['<{linkbay}prestashop>linkbay_b97b91c7c6dffa4bf8da12dfdd44b3c2'] = 'Dashboard LinkBay';
@@ -100,12 +99,12 @@ $_MODULE['<{linkbay}prestashop>linkbay_c8531609c1826267f757cd5fc28fdff9'] = '%co
 $_MODULE['<{linkbay}prestashop>linkbay_7b52b559d36bc5e4ecae704afe771d43'] = 'Ripara automaticamente';
 $_MODULE['<{linkbay}prestashop>linkbay_23a568a4fb4a3dfcec407f38bfe1b53e'] = 'Apri la configurazione';
 $_MODULE['<{linkbay}prestashop>linkbay_82b8d20f91306e20be3e2f35ecbb095f'] = 'Importa annunci';
-$_MODULE['<{linkbay}prestashop>linkbay_64394bc13e5cfed165af99baf60d8d55'] = 'Nessun annuncio non riuscito da riprovare — è già tutto importato.';
+$_MODULE['<{linkbay}prestashop>linkbay_64394bc13e5cfed165af99baf60d8d55'] = 'Nessun annuncio non riuscito da riprovare - è già tutto importato.';
 $_MODULE['<{linkbay}prestashop>linkbay_665e52de2e5ac5481982dbe92f5e3832'] = 'Nuovo tentativo completato: %imported% annuncio/i importato/i, %updated% aggiornato/i, %skipped% ancora in errore.';
 $_MODULE['<{linkbay}prestashop>linkbay_e3ade16d197c2a2236a89f48953483f9'] = 'Controlla i log nella pagina di configurazione per i dettagli.';
 $_MODULE['<{linkbay}prestashop>linkbay_24c84c2528b65c1531090d9c124c085e'] = 'Sincronizzazione completata: %pulled% scorta/e recuperata/e da eBay, %pushed% inviata/e a eBay.';
-$_MODULE['<{linkbay}prestashop>linkbay_40e0c1f9990431961e25d283a6944f9f'] = 'Rimangono %count% errore/i — controlla i log nella pagina di configurazione per i dettagli.';
-$_MODULE['<{linkbay}prestashop>linkbay_b0b93c7d0478442fe89695cad1472f12'] = 'Nessuna combinazione obsoleta da rimuovere — è tutto aggiornato.';
+$_MODULE['<{linkbay}prestashop>linkbay_40e0c1f9990431961e25d283a6944f9f'] = 'Rimangono %count% errore/i - controlla i log nella pagina di configurazione per i dettagli.';
+$_MODULE['<{linkbay}prestashop>linkbay_b0b93c7d0478442fe89695cad1472f12'] = 'Nessuna combinazione obsoleta da rimuovere - è tutto aggiornato.';
 $_MODULE['<{linkbay}prestashop>linkbay_f6b8f0932864392172bbdccaff004a00'] = 'Impossibile rimuovere la combinazione #%id%: %message%';
 $_MODULE['<{linkbay}prestashop>linkbay_4a29938e1acea2c24a5f95b515c3556f'] = '%count% combinazione/i obsoleta/e rimossa/e dal negozio. Esegui un\'importazione se l\'annuncio eBay ha nuove varianti.';
 $_MODULE['<{linkbay}prestashop>linkbay_710d75007b90a38fa60a43e618eafcba'] = 'Nessun prodotto disattivato da riattivare.';
@@ -187,11 +186,11 @@ $_MODULE['<{linkbay}prestashop>linkbay_734f7bbde8d90ec047889545565537b5'] = 'Reg
 $_MODULE['<{linkbay}prestashop>linkbay_dcff29a33be02555f1a006667e763091'] = 'Pronto in 1 clic:';
 $_MODULE['<{linkbay}prestashop>linkbay_3acc270a3ef5ce571a08a299e4fb44d9'] = 'Clicca «Connect to eBay» e autorizza il tuo account venditore.';
 $_MODULE['<{linkbay}prestashop>linkbay_54941417384d763469d2a16541a1576f'] = 'Fatto: tutto il resto è preconfigurato: annunci, scorte, prezzi e ordini si sincronizzano automaticamente.';
-$_MODULE['<{linkbay}prestashop>linkbay_0c1d72bfc072c93feec806e264ff316b'] = 'Il tuo nome utente venditore eBay, usato per recuperare i tuoi annunci attivi. Viene rilevato automaticamente dal tuo primo ordine eBay — lascialo vuoto se non sei sicuro.';
-$_MODULE['<{linkbay}prestashop>linkbay_5bcf0288357535f7afd1c81b7e8f70f5'] = 'Lo stato assegnato agli ordini importati — per impostazione predefinita, lo stato «pagato, in attesa di spedizione» del tuo negozio (pagamento accettato).';
+$_MODULE['<{linkbay}prestashop>linkbay_0c1d72bfc072c93feec806e264ff316b'] = 'Il tuo nome utente venditore eBay, usato per recuperare i tuoi annunci attivi. Viene rilevato automaticamente dal tuo primo ordine eBay - lascialo vuoto se non sei sicuro.';
+$_MODULE['<{linkbay}prestashop>linkbay_5bcf0288357535f7afd1c81b7e8f70f5'] = 'Lo stato assegnato agli ordini importati - per impostazione predefinita, lo stato «pagato, in attesa di spedizione» del tuo negozio (pagamento accettato).';
 $_MODULE['<{linkbay}prestashop>linkbay_457e7a67487f39e8cbf174d5abc0f9f1'] = 'La sincronizzazione viene eseguita automaticamente a ogni visita di pagina (nessun cron da configurare). Per gli utenti avanzati, questo URL può essere chiamato da un vero cron del server.';
 $_MODULE['<{linkbay}prestashop>linkbay_07d7bf4b9206f909fbe1a13acfa12c8b'] = 'Le credenziali API eBay sono incomplete.';
-$_MODULE['<{linkbay}prestashop>linkbay_78a62f18d1332e782af3e34d10c2e508'] = 'Stai testando senza un account eBay? Attiva «Modalità demo» qui sotto per esplorare tutte le funzioni con dati simulati — nessuna credenziale richiesta.';
+$_MODULE['<{linkbay}prestashop>linkbay_78a62f18d1332e782af3e34d10c2e508'] = 'Stai testando senza un account eBay? Attiva «Modalità demo» qui sotto per esplorare tutte le funzioni con dati simulati - nessuna credenziale richiesta.';
 $_MODULE['<{linkbay}prestashop>linkbay_d771081302255ec212764c5e40a6856f'] = 'Impossibile registrare la destinazione del webhook. Verificare che l\'URL del webhook sia raggiungibile da Internet: %url%';
 $_MODULE['<{linkbay}prestashop>linkbay_280a865612e1cd434e8e3c7b84f781cf'] = 'Impossibile attivare gli avvisi dell\'account eBay. Riprova.';
 $_MODULE['<{linkbay}prestashop>linkbay_aca5bc33d8b48260a18e708486151c3e'] = 'Avvisi dell\'account eBay attivati (revoca dell\'autorizzazione, eliminazione dell\'account e importazione istantanea degli ordini).';
@@ -205,3 +204,32 @@ $_MODULE['<{linkbay}prestashop>linkbay_deb10517653c255364175796ace3553f'] = 'Pro
 $_MODULE['<{linkbay}prestashop>linkbay_27ce7f8b5623b2e2df568d64cf051607'] = 'Scorta';
 $_MODULE['<{linkbay}prestashop>linkbay_db5eb84117d06047c97c9a0191b5fffe'] = 'Supporto';
 $_MODULE['<{linkbay}prestashop>linkbay_d03c010cb15ebaeac6c19d3d6516263e'] = 'Serve aiuto? Contattaci tramite il supporto PrestaShop Addons.';
+
+$_MODULE['<{linkbay}prestashop>linkbay_4c41e0bd957698b58100a5c687d757d9'] = 'Seleziona tutto';
+
+$_MODULE['<{linkbay}prestashop>linkbay_638e6fc9dac32738ee8e20ba1768a269'] = 'Rimuovi i prodotti demo';
+$_MODULE['<{linkbay}prestashop>linkbay_f0d4103d0d9b389506546eba24f5f802'] = 'Elimina i prodotti importati dal catalogo demo simulato (i prodotti eBay reali non vengono mai toccati).';
+$_MODULE['<{linkbay}prestashop>linkbay_28cdaf04995d0560b9aeb59c0a5d6783'] = 'Prodotti demo rimossi (%count%).';
+$_MODULE['<{linkbay}prestashop>linkbay_48942dba34b613129cd4662749100d39'] = 'Nessun prodotto demo da rimuovere.';
+
+$_MODULE['<{linkbay}prestashop>linkbay_7fbea4faffab5c10cefc0224e620dbde'] = 'Il tuo negozio è in modalità manutenzione: la connessione eBay non può essere configurata finché è attiva. Disattiva la modalità manutenzione (Parametri del negozio → Generali → Manutenzione) prima di fare clic su «Connect to eBay».';
+
+$_MODULE['<{linkbay}prestashop>linkbay_b21b2a4bac42e837250fec95d49e7792'] = 'L\'importazione può richiedere diversi minuti a seconda del numero di prodotti (5 minuti o più - oltre 2 ore per alcuni negozi con più di 500 prodotti).';
+
+$_MODULE['<{linkbay}prestashop>linkbay_bf4e539e80cd899ccf836b3bb58ec381'] = 'Importazione in coda: %processed% annuncio/i elaborato/i, %remaining% rimanente/i. L\'importazione continua automaticamente in background - per i cataloghi grandi può richiedere diversi minuti.';
+$_MODULE['<{linkbay}prestashop>linkbay_5182c4712f41a5a6c64008ff5f70643e'] = 'Le importazioni vengono eseguite in background in piccoli lotti per evitare i timeout del server. Aggiorna questa pagina per vedere i progressi (%pending% annuncio/i in attesa).';
+$_MODULE['<{linkbay}prestashop>linkbay_c956c2486f0c77e48e5231439ba37d03'] = 'Nuovo tentativo in coda: %processed% annuncio/i elaborato/i, %remaining% rimanente/i. L\'importazione continua automaticamente in background.';
+
+$_MODULE['<{linkbay}prestashop>linkbay_90604e487bab30d70b18e9f64d808917'] = 'Avanzamento dell\'importazione';
+$_MODULE['<{linkbay}prestashop>linkbay_e6f641ae8ac72385a9556588b0cac77c'] = 'Elaborati';
+$_MODULE['<{linkbay}prestashop>linkbay_96b0141273eabab320119c467cdcaf17'] = 'Totale';
+$_MODULE['<{linkbay}prestashop>linkbay_0eceeb45861f9585dd7a97a3e36f85c6'] = 'Creati';
+$_MODULE['<{linkbay}prestashop>linkbay_ff0a3b7f3daef040faf89a88fdac01b7'] = 'Aggiornati';
+$_MODULE['<{linkbay}prestashop>linkbay_d9c8f187972e6320a34e9c40b4cba605'] = 'Ignorati';
+$_MODULE['<{linkbay}prestashop>linkbay_5a1119ecb764165f27cb37b6f50134f2'] = 'Rimanenti';
+$_MODULE['<{linkbay}prestashop>linkbay_2976d6db0225c717c97de605e3213257'] = 'Annuncio corrente';
+$_MODULE['<{linkbay}prestashop>linkbay_daa8c49db7420a8a53119cdfe3501c48'] = 'Nessuna importazione in corso';
+$_MODULE['<{linkbay}prestashop>linkbay_a1f11e0c613932e9614fa10a0f8f444b'] = 'Importazione completata';
+$_MODULE['<{linkbay}prestashop>linkbay_9e9baf3346975f91880b915ccad9ed68'] = 'In attesa del prossimo passaggio in background…';
+$_MODULE['<{linkbay}prestashop>linkbay_b933142440579361cb53dd8e93035008'] = 'Recupero dei dettagli degli annunci da eBay…';
+$_MODULE['<{linkbay}prestashop>linkbay_d715573a20415f7f9115ecd86f570e4e'] = 'Creazione / aggiornamento dei prodotti…';

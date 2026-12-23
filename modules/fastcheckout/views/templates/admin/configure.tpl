@@ -1,4 +1,4 @@
-{* fastCheckout — configuration (zéro friction : deux boutons, réglages cachés) *}
+{* fastCheckout - configuration (zéro friction : deux boutons, réglages cachés) *}
 <div class="panel">
   <div class="panel-heading">
     <i class="icon-credit-card"></i> fastCheckout
@@ -7,13 +7,12 @@
 
     <div class="alert alert-info" style="margin-top:0;">
       <p style="margin:0;">
-        <strong>Activez le paiement en un clic.</strong>
-        Connectez au moins un compte pour commencer. Connectez les deux pour les
-        meilleurs tarifs et une bascule automatique si l'un est indisponible.
+        <strong>Activez le paiement par carte en un clic.</strong>
+        Connectez votre compte Stripe pour commencer à encaisser.
       </p>
     </div>
 
-    {if $fastcheckout.connected_stripe || $fastcheckout.connected_paypal}
+    {if $fastcheckout.connected_stripe}
       <div class="well">
         <div class="row">
           <div class="col-lg-8">
@@ -62,35 +61,6 @@
             </form>
           {else}
             <a href="{$fastcheckout.connect_stripe_url|escape:'html':'UTF-8'}" class="btn btn-primary">
-              <i class="icon-external-link"></i> Connecter
-            </a>
-          {/if}
-        </div>
-      </div>
-    </div>
-
-    {* ── PayPal ── *}
-    <div class="well">
-      <div class="row">
-        <div class="col-lg-8">
-          <h4 style="margin-top:0;"><i class="icon-paypal"></i> PayPal</h4>
-          {if $fastcheckout.connected_paypal}
-            <span class="label label-success"><i class="icon-check"></i> Actif</span>
-            &nbsp; <code>{$fastcheckout.paypal_account|escape:'html':'UTF-8'}</code>
-            <p class="help-block" style="margin:0;">Les fonds sont versés directement sur votre compte PayPal.</p>
-          {else}
-            <p class="help-block">Recevez les paiements PayPal directement sur votre compte.</p>
-          {/if}
-        </div>
-        <div class="col-lg-4 text-right">
-          {if $fastcheckout.connected_paypal}
-            <form method="post" style="display:inline;">
-              <button type="submit" name="submitFpeDisconnectPaypal" class="btn btn-default btn-sm">
-                <i class="icon-unlink"></i> Déconnecter
-              </button>
-            </form>
-          {else}
-            <a href="{$fastcheckout.connect_paypal_url|escape:'html':'UTF-8'}" class="btn btn-primary">
               <i class="icon-external-link"></i> Connecter
             </a>
           {/if}

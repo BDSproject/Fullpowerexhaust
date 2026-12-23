@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # ============================================================================
-# Test d'intégration Beassisted Pay — Stripe Connect + PayPal Commerce Platform
+# Test d'intégration Beassisted Pay - Stripe Connect + PayPal Commerce Platform
 # (redondance anti-blocage). Vérifie les DEUX processeurs bout en bout :
 #   onboarding (Stripe + PayPal attachés au même marchand), commission sur les
 #   deux, paiement direct PayPal, webhooks signés, relance, admin, health.
@@ -128,7 +128,7 @@ check "connection-status : stripe connecté" "1" "$(echo "$CS" | php -r '$j=json
 check "connection-status : paypal connecté" "1" "$(echo "$CS" | php -r '$j=json_decode(file_get_contents("php://stdin"),true); echo ($j["paypal_connected"] ?? false) ? "1" : "0";')"
 
 echo ""
-echo "═══ 4. create-payment — Stripe (CB) ═══"
+echo "═══ 4. create-payment - Stripe (CB) ═══"
 RESP=$(curl -s -X POST "http://127.0.0.1:$BACKEND_PORT/create-payment" \
   -H 'Content-Type: application/json' \
   -d "{\"merchant_key\":\"$MK\",\"provider\":\"stripe\",\"amount_eur\":100.00,\"currency\":\"eur\",\"order_ref\":\"REF-S\",\"customer_email\":\"c@t.fr\",\"success_url\":\"https://shop.test/pr\",\"cancel_url\":\"https://shop.test/o\"}")
@@ -161,7 +161,7 @@ SCOUNT=$(php -r '
 check "stripe : 1 seule session créée" "1" "$SCOUNT"
 
 echo ""
-echo "═══ 5. create-payment — PayPal ═══"
+echo "═══ 5. create-payment - PayPal ═══"
 RESP2=$(curl -s -X POST "http://127.0.0.1:$BACKEND_PORT/create-payment" \
   -H 'Content-Type: application/json' \
   -d "{\"merchant_key\":\"$MK\",\"provider\":\"paypal\",\"amount_eur\":100.00,\"currency\":\"eur\",\"order_ref\":\"REF-P\",\"customer_email\":\"c@t.fr\",\"success_url\":\"https://shop.test/pr\",\"cancel_url\":\"https://shop.test/o\"}")

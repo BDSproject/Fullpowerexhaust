@@ -16,6 +16,8 @@
 
 declare(strict_types=1);
 
+use LinkBay\Config\Config;
+use LinkBay\Hook\HookHandler;
 use LinkBay\Repository\LinkBayCategoryMapRepository;
 use LinkBay\Repository\LinkBayLogRepository;
 use LinkBay\Repository\LinkBayProductRepository;
@@ -75,21 +77,21 @@ class AdminLinkBayImportController extends ModuleAdminController
             return;
         }
 
+        // The import runs through the DB queue in small bounded batches:
+        // a single request never runs long enough to hit a server timeout
+        // (no more 504 on large selections).
         $manager = $this->buildImportManager();
+        $manager->enqueueImport($itemIds);
+        $batch = $manager->processQueuedImport(8, 15);
+        HookHandler::triggerBackgroundCron();
 
-        try {
-            $summary = $manager->manualImport($itemIds);
-            $this->confirmations[] = $this->translate(
-                'Import finished: %imported% created, %updated% updated, %skipped% skipped.',
-                [
-                    '%imported%' => (int) $summary['imported'],
-                    '%updated%' => (int) $summary['updated'],
-                    '%skipped%' => (int) $summary['skipped'],
-                ]
-            );
-        } catch (Throwable $e) {
-            $this->errors[] = $this->translate('Import failed: %message%', ['%message%' => $e->getMessage()]);
-        }
+        $this->confirmations[] = $this->translate(
+            'Import queued: %processed% listing(s) processed, %remaining% remaining. The import continues automatically in the background - this can take several minutes for large catalogs.',
+            [
+                '%processed%' => (int) $batch['processed'],
+                '%remaining%' => (int) $batch['remaining'],
+            ]
+        );
     }
 
     /**
@@ -102,6 +104,11 @@ class AdminLinkBayImportController extends ModuleAdminController
         if (!$client->isAuthenticated()) {
             return $this->emptyTemplateData();
         }
+
+        // Drain a bounded slice of the import queue on each page load: the
+        // import progresses without ever risking a server timeout.
+        $queueBatch = $this->buildImportManager()->processQueuedImport(8, 15);
+        $queuePending = (int) $queueBatch['remaining'];
 
         // "all" = every listing (explicit, heavy action);
         // a number = drill-down into one category; empty = default light view.
@@ -137,6 +144,13 @@ class AdminLinkBayImportController extends ModuleAdminController
         return [
             'is_connected' => true,
             'error' => $error,
+            'queue_pending' => $queuePending,
+            'progress_url' => $this->context->link->getModuleLink(
+                'linkbay',
+                'cron',
+                ['token' => (string) Configuration::get(Config::CRON_TOKEN), 'type' => 'progress']
+            ),
+            'progress_i18n_json' => json_encode($this->progressI18n(), JSON_UNESCAPED_UNICODE),
             'current_category' => $currentCategory,
             'show_all' => $showAll,
             'current_category_name' => $currentCategoryName,
@@ -144,7 +158,7 @@ class AdminLinkBayImportController extends ModuleAdminController
             'categories' => $categories,
             'listings' => $listings,
             'controller_link' => $this->context->link->getAdminLink('AdminLinkBayImport'),
-            'csrf_token' => (string) Tools::getAdminTokenLite('AdminLinkBayImport'),
+            'csrf_token' => (string) $this->token,
             'labels' => $this->getLabels(),
         ];
     }
@@ -157,6 +171,7 @@ class AdminLinkBayImportController extends ModuleAdminController
         return [
             'is_connected' => false,
             'error' => $this->translate('Please connect LinkBay to eBay on the configuration page first.'),
+            'queue_pending' => 0,
             'current_category' => -1,
             'show_all' => false,
             'current_category_name' => '',
@@ -164,7 +179,7 @@ class AdminLinkBayImportController extends ModuleAdminController
             'categories' => [],
             'listings' => [],
             'controller_link' => $this->context->link->getAdminLink('AdminLinkBayImport'),
-            'csrf_token' => (string) Tools::getAdminTokenLite('AdminLinkBayImport'),
+            'csrf_token' => (string) $this->token,
             'labels' => $this->getLabels(),
         ];
     }
@@ -252,9 +267,7 @@ class AdminLinkBayImportController extends ModuleAdminController
 
     private function checkCsrf(): bool
     {
-        $token = (string) Tools::getValue('linkbay_token', '');
-
-        if ($token !== '' && hash_equals((string) Tools::getAdminTokenLite('AdminLinkBayImport'), $token)) {
+        if ($this->checkToken()) {
             return true;
         }
 
@@ -277,6 +290,7 @@ class AdminLinkBayImportController extends ModuleAdminController
             'browsing' => $this->translate('You are browsing: %name%'),
             'listings' => $this->translate('Active listings'),
             'select' => $this->translate('Select'),
+            'select_all' => $this->translate('Select all'),
             'item' => $this->translate('Item'),
             'title_col' => $this->translate('Title'),
             'price' => $this->translate('Price'),
@@ -284,10 +298,46 @@ class AdminLinkBayImportController extends ModuleAdminController
             'category' => $this->translate('Category'),
             'marketplace' => $this->translate('Marketplace'),
             'import_selected' => $this->translate('Import selected'),
+            'queue_notice' => $this->translate('Imports run in the background in small batches to avoid server timeouts. Refresh this page to see the progress (%pending% listing(s) waiting).'),
+            'progress_title' => $this->translate('Import progress'),
+            'progress_processed' => $this->translate('Processed'),
+            'progress_total' => $this->translate('Total'),
+            'progress_created' => $this->translate('Created'),
+            'progress_updated' => $this->translate('Updated'),
+            'progress_skipped' => $this->translate('Skipped'),
+            'progress_remaining' => $this->translate('Remaining'),
+            'progress_current' => $this->translate('Current listing'),
+            'progress_idle' => $this->translate('No import in progress'),
+            'progress_done' => $this->translate('Import completed'),
+            'progress_waiting' => $this->translate('Waiting for the next background run…'),
+            'progress_phase_fetch' => $this->translate('Fetching listing details from eBay…'),
+            'progress_phase_import' => $this->translate('Creating / updating products…'),
             'no_listings' => $this->translate('No listings found in this category.'),
             'no_categories' => $this->translate('No subcategories.'),
             'leaf' => $this->translate('leaf'),
             'back' => $this->translate('Back'),
+        ];
+    }
+
+    /**
+     * @return array<string, string> progress bar labels for the JavaScript poller
+     */
+    private function progressI18n(): array
+    {
+        return [
+            'title' => $this->translate('Import progress'),
+            'processed' => $this->translate('Processed'),
+            'total' => $this->translate('Total'),
+            'created' => $this->translate('Created'),
+            'updated' => $this->translate('Updated'),
+            'skipped' => $this->translate('Skipped'),
+            'remaining' => $this->translate('Remaining'),
+            'current' => $this->translate('Current listing'),
+            'idle' => $this->translate('No import in progress'),
+            'done' => $this->translate('Import completed'),
+            'waiting' => $this->translate('Waiting for the next background run…'),
+            'phase_fetch' => $this->translate('Fetching listing details from eBay…'),
+            'phase_import' => $this->translate('Creating / updating products…'),
         ];
     }
 
